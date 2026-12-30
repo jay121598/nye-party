@@ -505,6 +505,7 @@ const Rules = { G, MJ_NAMES, FACE, SUIT, cname, pipOf, R, S, cnt34, mjWin, mjWai
 // 桌遊區的規則：狼人殺、大富翁、誰是臥底、你畫我猜、吹牛骰子、暗棋、五子棋
 // 多了幾個可選的函式：
 //   hear(t, a, b) 座位 a 聽不聽得到座位 b（a = -1 是觀戰的人）；沒寫就是同桌都聽得到
+//   modes 可以選語音局或文字局（t.text 為真是文字局）；may(t, s) 文字局裡座位 s 現在能不能打字
 //   until(t) 這個階段的截止時間；secret(t) 為真時不公開誰還沒出手；said(t, s, 文字) 有人在桌上打字
 // =====================================================================
 const pick1 = a => a[rnd(a.length)];
@@ -516,8 +517,10 @@ const topOf = (list) => { const n = {}; for (const x of list) if (x >= 0) n[x] =
 const WR = { w: '狼人', v: '平民', s: '預言家', i: '女巫', h: '獵人', g: '守衛' };
 const WSET = { 6: 'wwvvsi', 7: 'wwvvvsi', 8: 'wwvvvsih', 9: 'wwwvvvsih', 10: 'wwwvvvvsih', 11: 'wwwwvvvvsih', 12: 'wwwwvvvvsihg' };
 G.ww = {
-  name: '狼人殺', min: 6, max: 12, fill: 8,
-  start(t) { const g = t.g = { in: t.ins.slice(), r: {}, dead: {}, day: 0, stg: 'role', seen: {}, save: 1, poi: 1, lastG: -1, vote: {}, say: {}, hist: [], claim: [] }; const rs = shuffle([...WSET[g.in.length]]); g.in.forEach((s, i) => { g.r[s] = rs[i]; g.seen[s] = {}; }); t.log(`這局有 ${g.in.length} 人，${rs.filter(x => x === 'w').length} 隻狼`); g.until = t.now() + 9000; t.hush(); t.push(); t.later(9000, () => this.night(t)); },
+  name: '狼人殺', min: 6, max: 12, fill: 8, modes: 1,
+  may(t, s) { const g = t.g, st = g.stg; if (g.sp === s && /^(talk|lw)/.test(st)) return true; if (g.dead[s]) return true; if (st[0] === 'v' || st === 'dawn') return true; return st.startsWith('n1') && g.r[s] === 'w'; },
+  rec(g, s, m) { g.rec.push([g.day, g.in.indexOf(s) + 1, m]); if (g.rec.length > 90) g.rec.shift(); },
+  start(t) { const g = t.g = { in: t.ins.slice(), r: {}, dead: {}, day: 0, stg: 'role', seen: {}, save: 1, poi: 1, lastG: -1, vote: {}, say: {}, hist: [], claim: [], rec: [] }; const rs = shuffle([...WSET[g.in.length]]); g.in.forEach((s, i) => { g.r[s] = rs[i]; g.seen[s] = {}; }); t.log(`這局有 ${g.in.length} 人，${rs.filter(x => x === 'w').length} 隻狼`); g.until = t.now() + 9000; t.hush(); t.push(); t.later(9000, () => this.night(t)); },
   alive: g => g.in.filter(s => !g.dead[s]),
   who(g, r) { return this.alive(g).filter(s => g.r[s] === r); },
   no: (g, s) => g.in.indexOf(s) + 1,
@@ -543,11 +546,11 @@ G.ww = {
     g.show = true; g.win = win; g.stg = 'end'; t.hush(); t.log(win === 'g' ? '狼人全部出局，好人獲勝' : '狼人獲勝'); t.finish(g.in.map(s => { const me = (g.r[s] === 'w') === (win === 'w'); return { s, d: me ? 100 : -50, n: WR[g.r[s]] + (g.dead[s] ? '・出局' : '・存活') }; }).sort((a, b) => b.d - a.d), { t: win === 'g' ? '好人陣營獲勝' : '狼人陣營獲勝', x: g.in.length >= 9 ? '狼人要殺光平民，或殺光有技能的好人' : '狼人數量追上好人就獲勝' }); return true;
   },
   day(t) { if (this.over(t)) return; const g = t.g, A = this.alive(g), f = g.last && g.last.length ? g.last[0] : pick1(A); g.stg = 'talk'; g.say = {}; const i = g.in.indexOf(f), o = []; for (let k = 1; k <= g.in.length; k++) { const s = g.in[(i + k) % g.in.length]; if (!g.dead[s]) o.push(s); } g.q = o; this.talk(t); },
-  talk(t) { const g = t.g; if (!g.q.length) return this.votes(t, null); g.sp = g.q.shift(); g.until = t.now() + 45000; g.bs = 0; t.hush(); t.fx('turn', { s: g.sp }); t.ask([g.sp], 45000); },
+  talk(t) { const g = t.g; if (!g.q.length) return this.votes(t, null); g.sp = g.q.shift(); const T = t.text ? 70000 : 45000; g.until = t.now() + T; g.bs = 0; t.hush(); t.fx('turn', { s: g.sp }); t.ask([g.sp], T); },
   votes(t, tie) { const g = t.g; g.stg = 'vote'; g.sp = -1; g.tie = tie; g.vote = {}; g.open = false; g.until = t.now() + 22000; t.hush(); t.log(tie ? '平票，只能從平票的人裡面再投一次' : '開始投票'); const A = this.alive(g), n = t.now(); t.ask(A, 22000); for (const s of A) t.pend[s].at = n + 2500 + rnd(6000); },
   tally(t) {
     const g = t.g; if (Object.keys(t.pend).length) return; g.open = true; const m = topOf(Object.values(g.vote)); g.stg = 'voted'; g.until = t.now() + 5000; t.push(); t.fx('vote');
-    if (m.length === 1) { const x = m[0]; t.log(`${this.no(g, x)} 號 ${t.nm(x)} 被投出去了`); g.hist.push(`第 ${g.day} 天投出 ${this.no(g, x)} 號`); t.later(5000, () => { g.dead[x] = 'd' + g.day; g.stg = 'lw'; g.sp = x; g.bs = 0; g.say = {}; g.until = t.now() + 20000; t.hush(); t.log(`請 ${this.no(g, x)} 號說遺言`); t.ask([x], 20000); }); }
+    if (m.length === 1) { const x = m[0]; t.log(`${this.no(g, x)} 號 ${t.nm(x)} 被投出去了`); g.hist.push(`第 ${g.day} 天投出 ${this.no(g, x)} 號`); t.later(5000, () => { g.dead[x] = 'd' + g.day; g.stg = 'lw'; g.sp = x; g.bs = 0; g.say = {}; const T = t.text ? 35000 : 20000; g.until = t.now() + T; t.hush(); t.log(`請 ${this.no(g, x)} 號說遺言`); t.ask([x], T); }); }
     else if (m.length > 1 && !g.tie) t.later(4000, () => this.votes(t, m)); else { t.log('沒有人出局'); g.hist.push(`第 ${g.day} 天沒有人被投出`); t.later(4000, () => { if (!this.over(t)) this.night(t); }); }
   },
   act(t, s, a) {
@@ -567,7 +570,7 @@ G.ww = {
     const g = t.g, r = g.r[s], A = this.alive(g), oth = A.filter(x => x !== s), good = oth.filter(x => g.r[x] !== 'w'), n = t.now();
     if (g.stg === 'n1') { if (r === 'w') { const W = this.who(g, 'w'), hu = W.filter(x => !t.isBot(x)), hp = hu.map(x => g.act[x]).filter(x => x !== undefined); if (hp.length) return { a: 'x', x: hp[0] }; if (hu.some(x => t.pend[x]) && t.pend[s] && t.pend[s].until - n > 2500) return null; const mate = W.map(x => g.act[x]).find(x => x >= 0); if (mate !== undefined) return { a: 'x', x: mate }; const cl = g.claim.filter(c => !g.dead[c.by] && g.r[c.by] !== 'w').map(c => c.by); return { a: 'x', x: cl.length && Math.random() < .8 ? cl[0] : pick1(good) }; } if (r === 's') { const un = oth.filter(x => g.seen[s][x] === undefined); return { a: 'x', x: un.length ? pick1(un) : -1 }; } const p = A.filter(x => x !== g.lastG); return { a: 'x', x: p.length ? pick1(p) : -1 }; }
     if (g.stg === 'n2') { if (g.save && g.kill >= 0 && (g.kill !== s || g.day === 1) && Math.random() < .75) return { a: 'save' }; const bad = g.claim.filter(c => c.bad && !g.dead[c.x] && !g.dead[c.by]).map(c => c.x).filter(x => x !== s); if (g.poi && bad.length) return { a: 'poi', x: bad[0] }; return { a: 'no' }; }
-    if (g.stg === 'talk' || g.stg === 'lw') { if (!g.bs) { g.bs = 1; g.say[s] = this.line(t, s); if (t.pend[s]) t.pend[s].at = n + 3400; t.push(); return null; } return { a: 'ok' }; }
+    if (g.stg === 'talk' || g.stg === 'lw') { if (!g.bs) { g.bs = 1; g.say[s] = this.line(t, s); this.rec(g, s, g.say[s]); if (t.pend[s]) t.pend[s].at = n + 3400; t.push(); return null; } return { a: 'ok' }; }
     const cand = (g.tie || oth).filter(x => x !== s && !g.dead[x]), bad = g.claim.filter(c => c.bad && cand.includes(c.x)); if (!cand.length) return { a: 'x', x: -1 };
     if (r === 's') { const k = cand.filter(x => g.seen[s][x] === 1); if (k.length) return { a: 'x', x: k[0] }; } if (r === 'w') { const c = g.claim.find(c => c.bad && g.r[c.by] !== 'w' && cand.includes(c.by)); if (c && Math.random() < .6) return { a: 'x', x: c.by }; const gd = cand.filter(x => g.r[x] !== 'w'); return { a: 'x', x: gd.length ? pick1(gd) : pick1(cand) }; }
     const f = bad.filter(c => c.x !== s && c.by !== s), tr = f.filter(c => g.r[c.by] === 's'), gut = cand.filter(x => g.r[x] === 'w'); if (tr.length && Math.random() < .72) return { a: 'x', x: tr[0].x }; if (gut.length && Math.random() < (g.in.length >= 9 ? .42 : .3)) return { a: 'x', x: gut[0] }; if (f.length && Math.random() < .5) return { a: 'x', x: f[f.length - 1].x }; const v = Object.values(g.vote).filter(x => x >= 0 && x !== s && cand.includes(x)); if (g.stg === 'vote' && v.length && Math.random() < .5) return { a: 'x', x: pick1(v) }; return { a: 'x', x: g.stg === 'hunt' || Math.random() < .85 ? pick1(cand) : -1 };
@@ -580,10 +583,10 @@ G.ww = {
   },
   hear(t, a, b) { const g = t.g, dA = a >= 0 && g.dead[a], dB = g.dead[b], st = g.stg; if (st === 'end' || g.show) return true; if (dA) return true; if (st === 'role') return true; if (st[0] === 'n') return a >= 0 && !dB && g.r[a] === 'w' && g.r[b] === 'w'; if (st === 'talk' || st === 'talkx' || st === 'lw' || st === 'lwx' || st === 'hunt') return b === g.sp; return !dB; },
   until: t => t.g.until, secret: t => t.g.stg[0] === 'n' || t.g.stg === 'vote',
-  said(t, s, m) { const g = t.g; if (g.sp === s) { g.say[s] = m; t.push(); } },
+  said(t, s, m) { const g = t.g; if (g.sp === s && /^(talk|lw)/.test(g.stg)) { g.say[s] = ((g.say[s] ? g.say[s] + '　' : '') + m).slice(-220); this.rec(g, s, m); t.push(); } },
   view(t, s) {
     const g = t.g, me = g.r[s], d = g.dead, god = g.show || (me && d[s]), v = { in: g.in, stg: g.stg.replace('x', ''), day: g.day, dead: g.in.map(q => d[q] ? 1 : 0), sp: g.sp, last: g.last, hist: g.hist, tie: g.tie || null, say: g.stg === 'talk' || g.stg === 'lw' || g.stg === 'talkx' || g.stg === 'lwx' ? g.say : {}, cnt: [...WSET[g.in.length]].join(''), vn: Object.keys(g.vote).length, al: this.alive(g).length, shot: g.shot };
-    if (g.open) v.vote = g.vote; if (god) v.rs = g.r; if (!me) return v; v.r = me; v.my = g.act && g.act[s] !== undefined ? g.act[s] : g.vote[s]; if (me === 'w') { v.mate = g.in.filter(q => g.r[q] === 'w'); if (g.stg[0] === 'n') v.wp = Object.fromEntries(v.mate.filter(q => g.act[q] !== undefined).map(q => [q, g.act[q]])); } if (me === 's') v.seen = g.seen[s]; if (me === 'g') v.lg = g.lastG;
+    if (t.text) v.rec = g.rec.slice(-40); if (g.open) v.vote = g.vote; if (god) v.rs = g.r; if (!me) return v; v.r = me; v.my = g.act && g.act[s] !== undefined ? g.act[s] : g.vote[s]; if (me === 'w') { v.mate = g.in.filter(q => g.r[q] === 'w'); if (g.stg[0] === 'n') v.wp = Object.fromEntries(v.mate.filter(q => g.act[q] !== undefined).map(q => [q, g.act[q]])); } if (me === 's') v.seen = g.seen[s]; if (me === 'g') v.lg = g.lastG;
     if (me === 'i') { v.med = [g.save, g.poi]; if (g.stg === 'n2' && !d[s] && g.save) v.kill = g.kill; } return v;
   }
 };
@@ -641,11 +644,12 @@ G.mono = {
 // =====================================================================
 const UCW = ['牛奶|豆漿|白白的，喝的|早餐常出現|可以配蛋餅|有人喝了會肚子不舒服', '珍珠奶茶|紅豆牛奶|甜甜的|手搖店買得到|可以選冰的熱的|會嚼到東西', '麻將|撲克牌|過年會玩|通常四個人|會有人輸錢|要洗牌', '高鐵|捷運|很多人坐|要刷卡進站|不能遲到|有很多節車廂', '夜市|老街|很多小吃|假日人超多|邊走邊吃|觀光客愛去', '火鍋|關東煮|冬天很適合|熱熱的|有湯|料可以自己選', '貓|狗|有毛|會撒嬌|很多人養|要買飼料', '西瓜|哈密瓜|夏天吃|水分很多|圓圓的|冰過更好吃', '籃球|排球|用手玩的|體育課會打|要跳|一隊好幾個人', '醫生|護理師|在醫院|很辛苦|要上夜班|穿制服', '口罩|安全帽|戴在頭上附近|出門會用到|保護自己|有很多花色', '蛋糕|麵包|烘焙坊有賣|甜的比較多|軟軟的|會用到麵粉', '手機|平板|螢幕可以滑|要充電|小孩很愛玩|不能進水', '雨傘|雨衣|下雨才用|容易忘記帶|便利商店買得到|用完濕濕的', '吉他|烏克麗麗|有弦|可以邊彈邊唱|要用手指|木頭做的', '太陽|月亮|在天上|圓圓的|每天都會出現|很遠', '老師|家教|會教人|會出作業|學生怕他|要備課', '便當|自助餐|中午吃|裡面有飯|有很多菜|很方便', '牙膏|洗面乳|早晚會用|擠出來的|會起泡|放在浴室', '香蕉|芒果|黃色的|熱帶水果|可以打成冰沙|要剝皮', '警察|保全|穿制服|保護大家|會站崗|有人看到他會緊張', '跳舞|唱歌|才藝表演會有|要練習|有音樂|有人很害羞', '圍巾|手套|冬天用的|可以當禮物|毛線可以織|保暖', '鳳梨酥|蛋黃酥|伴手禮|一顆一顆的|有內餡|配茶很好', '冰淇淋|雪花冰|冰的|夏天很多人吃|很多口味|吃太快頭會痛', '生日|聖誕節|會收到禮物|一年一次|可能有蛋糕|小孩很期待', '電影院|KTV|很多人約會去|裡面暗暗的|會買飲料進去|坐很久', '牛肉麵|拉麵|有湯|要用筷子|熱熱的|有肉片', '鉛筆|原子筆|寫字用的|學生都有|常常不見|長長的', '飛機|直升機|會飛|很大聲|要有駕駛|票不便宜', '臭豆腐|鹽酥雞|炸的|夜市必吃|味道很重|可以加辣', '枕頭|棉被|睡覺用的|軟軟的|在床上|要洗', '眼鏡|隱形眼鏡|看清楚用的|近視的人有|要去店裡配|不見會很慘', '游泳池|海邊|可以玩水|夏天去|要穿泳衣|會曬黑', '紅包|禮券|過年會拿到|裡面有價值|大人給的|大家都喜歡', '煙火|鞭炮|會爆開|過節會放|很大聲|要小心'].map(x => { const [a, b, ...h] = x.split('|'); return { a, b, h }; });
 G.uc = {
-  name: '誰是臥底', min: 4, max: 8, fill: 6,
+  name: '誰是臥底', min: 4, max: 8, fill: 6, modes: 1,
+  may(t, s) { const g = t.g; if (g.dead[s]) return true; return g.stg.startsWith('talk') ? g.sp === s : g.stg[0] === 'v'; },
   start(t) { const p = pick1(UCW), g = t.g = { in: t.ins.slice(), dead: {}, w: {}, u: [], rd: 0, stg: 'word', say: {}, all: {}, vote: {}, p, used: [] }, [A, B] = Math.random() < .5 ? [p.a, p.b] : [p.b, p.a]; g.u = shuffle(g.in.slice()).slice(0, g.in.length >= 7 ? 2 : 1); for (const s of g.in) g.w[s] = g.u.includes(s) ? B : A; g.A = A; g.B = B; g.until = t.now() + 7000; t.log(`這局有 ${g.u.length} 個臥底`); t.hush(); t.push(); t.later(7000, () => this.round(t)); },
   alive: g => g.in.filter(s => !g.dead[s]),
   round(t) { const g = t.g, A = this.alive(g), i = rnd(A.length); g.rd++; g.stg = 'talk'; g.say = {}; g.vote = {}; g.open = false; g.q = A.slice(i).concat(A.slice(0, i)); this.talk(t); },
-  talk(t) { const g = t.g; if (!g.q.length) return this.votes(t, null); g.sp = g.q.shift(); g.bs = 0; g.until = t.now() + 35000; t.hush(); t.fx('turn', { s: g.sp }); t.ask([g.sp], 35000); },
+  talk(t) { const g = t.g; if (!g.q.length) return this.votes(t, null); g.sp = g.q.shift(); g.bs = 0; const T = t.text ? 50000 : 35000; g.until = t.now() + T; t.hush(); t.fx('turn', { s: g.sp }); t.ask([g.sp], T); },
   votes(t, tie) { const g = t.g; g.stg = 'vote'; g.sp = -1; g.tie = tie; g.vote = {}; g.open = false; g.until = t.now() + 22000; t.hush(); t.log(tie ? '平票，再投一次' : '討論一下，投給最像臥底的人'); const A = this.alive(g), n = t.now(); t.ask(A, 22000); for (const s of A) t.pend[s].at = n + 4000 + rnd(7000); },
   act(t, s, a) {
     const g = t.g; if (g.stg === 'talk') { if (a.a !== 'ok' || s !== g.sp) return false; t.unask(); g.stg = 'talkx'; t.later(450, () => { g.stg = 'talk'; this.talk(t); }); return true; }
@@ -658,7 +662,7 @@ G.uc = {
   bot(t, s) { const g = t.g; if (g.stg === 'talk') { if (!g.bs) { g.bs = 1; const L = g.p.h.filter(x => !g.used.includes(x)); const m = L.length ? pick1(L) : pick1(['跟前面說的差不多', '大家應該都用過', '我覺得很常見', '想到就開心']); g.used.push(m); g.say[s] = m; (g.all[s] = g.all[s] || []).push(m); if (t.pend[s]) t.pend[s].at = t.now() + 3000; t.push(); return null; } return { a: 'ok' }; } const c = (g.tie || this.alive(g)).filter(x => x !== s && !g.dead[x]), sus = c.filter(x => g.u.includes(x)); return { a: 'x', x: !c.length ? -1 : sus.length && !g.u.includes(s) && Math.random() < .06 * g.rd ? sus[0] : pick1(c) }; },
   hear(t, a, b) { const g = t.g; if (g.show || g.stg === 'word' || (a >= 0 && g.dead[a])) return true; if (g.stg.startsWith('talk')) return b === g.sp; return !g.dead[b]; },
   until: t => t.g.until, secret: t => t.g.stg === 'vote',
-  said(t, s, m) { const g = t.g; if (!g.w[s] || g.dead[s] || g.show) return; if (m.includes(g.w[s])) { t.tell(s, '不能直接講出你的詞'); return true; } if (g.stg === 'talk' && g.sp === s) { g.say[s] = m; (g.all[s] = g.all[s] || []).push(m); t.push(); } },
+  said(t, s, m) { const g = t.g; if (!g.w[s] || g.dead[s] || g.show) return; if (m.includes(g.w[s])) { t.tell(s, '不能直接講出你的詞'); return true; } if (g.stg === 'talk' && g.sp === s) { g.say[s] = ((g.say[s] ? g.say[s] + '　' : '') + m).slice(-220); (g.all[s] = g.all[s] || []).push(m); t.push(); } },
   view(t, s) { const g = t.g, v = { in: g.in, stg: g.stg.replace('x', ''), rd: g.rd, dead: g.in.map(q => g.dead[q] ? 1 : 0), sp: g.sp, say: g.say, all: g.all, un: g.u.length, tie: g.tie || null, vn: Object.keys(g.vote).length, al: this.alive(g).length, res: g.stg === 'voted' ? g.res : '' }; if (g.open) v.vote = g.vote; if (g.w[s]) { v.w = g.w[s]; v.my = g.vote[s]; } if (g.show) { v.ws = g.w; v.us = g.u; } return v; }
 };
 
@@ -811,9 +815,12 @@ const MAP = (() => {
     [588, 760, 14, 50], [1158, 760, 14, 50], [588, 900, 14, 60], [1158, 900, 14, 60], [588, 1060, 14, 60], [1158, 1060, 14, 60], [588, 1290, 14, 60], [1158, 1290, 14, 60], [588, 1500, 14, 60], [1158, 1500, 14, 60], [592, 1430, 66, 20], [1100, 1430, 66, 20], [1682, 1592, 66, 20], [1586, 1580, 66, 18],
     [656, 560, 20, 12], [1084, 560, 20, 12], [656, 780, 20, 12], [1084, 780, 20, 12] // 廣場燈柱
   ];
-  for (const t of tables) { const [w, h] = BODY[t.sh]; solids.push([t.x - w / 2, t.y - h / 2 + 4, w, h - 4]); }
+  for (const t of tables) { const [w, h] = BODY[t.sh]; solids.push([t.x - w / 2, t.y - h / 2 + 4, w, h - 4]); if (t.g === 'bj') solids.push([t.x - 9, t.y - 28, 18, 14]); }
   // 悄悄話地毯：站在同一塊地毯上的人只聽得到彼此
   const rooms = [[40, 236, 150, 130], [220, 236, 150, 130], [1390, 236, 150, 130], [1570, 236, 150, 130]];
+  // 可以坐的地方：x, y, 面向, 0 坐墊 1 沙發。編號從 1 開始，99 是坐在地上
+  const sits = []; for (const r of rooms) { const c = r[0] + r[2] / 2; sits.push([c - 45, r[1] + 81, 3, 0], [c + 45, r[1] + 81, 2, 0], [c, r[1] + 115, 1, 0], [c, r[1] + 37, 0, 0]); solids.push([c - 29, r[1] + 40, 58, 26]); } // 暖桌走不過去
+  for (const [x, y] of [[700, 1120], [1060, 1120], [1620, 1600]]) sits.push([x - 11, y, 0, 1], [x + 12, y, 0, 1]);
   // 拿東西、放煙火
   const items = [
     { k: 'item', v: 1, x: 461, y: 262, n: '拿熱可可' }, { k: 'item', v: 3, x: 561, y: 262, n: '拿棉花糖' }, { k: 'item', v: 2, x: 1199, y: 262, n: '拿仙女棒' }, { k: 'item', v: 6, x: 1299, y: 262, n: '拿氣球' },
@@ -829,7 +836,7 @@ const MAP = (() => {
   const blocked = (x, y) => { for (const s of solids) if (x + 6 > s[0] && x - 6 < s[0] + s[2] && y + 1 > s[1] && y - 5 < s[1] + s[3]) return true; return false; };
   const roomOf = (x, y) => { for (let i = 0; i < rooms.length; i++) { const r = rooms[i]; if (x > r[0] && x < r[0] + r[2] && y > r[1] && y < r[1] + r[3]) return i + 1; } return 0; };
   const zoneOf = (x, y) => { for (const z of zones) if (x >= z[1] && x < z[1] + z[3] && y >= z[2] && y < z[2] + z[4]) return z[0]; return ''; };
-  return { W, H, SEATS, BODY, tables, solids, rooms, items, food, zones, warps, spawn, blocked, roomOf, zoneOf };
+  return { W, H, SEATS, BODY, tables, solids, rooms, sits, items, food, zones, warps, spawn, blocked, roomOf, zoneOf };
 })();
 
 // =====================================================================
@@ -851,7 +858,7 @@ const EVENTS = [
 const BOTN = ['阿發', '小財', '元寶', '福氣', '旺旺來', '招財', '來福', '湯圓', '年糕', '金桔', '鳳梨酥', '麻糬', '米香', '花生', '紅豆', '芋圓', '仙草', '布丁', '包子', '燒賣'];
 const START_CHIPS = 3000;
 class Table {
-  constructor(w, d) { this.w = w; this.i = d.i; this.type = d.g; this.R = G[d.g]; this.d = d; this.seats = MAP.SEATS[d.sh].slice(0, this.R.max).map(() => null); this.phase = 'lobby'; this.g = null; this.pend = {}; this.logs = []; this.fxq = []; this.watch = new Set(); this.lat = []; this.m = null; this.ins = []; }
+  constructor(w, d) { this.w = w; this.i = d.i; this.type = d.g; this.R = G[d.g]; this.d = d; this.seats = MAP.SEATS[d.sh].slice(0, this.R.max).map(() => null); this.phase = 'lobby'; this.g = null; this.pend = {}; this.logs = []; this.fxq = []; this.watch = new Set(); this.lat = []; this.m = null; this.ins = []; this.text = !!(w.o.solo && this.R.modes); }
   now() { return this.w.now(); }
   nm(s) { return this.seats[s] ? this.seats[s].name : '（離席）'; }
   chips(s) { const q = this.seats[s]; return q ? (q.id ? this.w.ps.get(q.id).chips : q.chips) : 1000; }
@@ -892,9 +899,9 @@ class Table {
       else if (n >= p.until) { const q = this.seats[s]; q.afk = (q.afk || 0) + 1; this.R.act(this, s, this.R.auto(this, s)); if (q.afk === 2) this.w.send(q.id, { t: 'sys', m: '你一陣子沒動作，先由電腦代打。點「我回來了」就能接手。' }); this.push(); break; }
     }
   }
-  reset() { this.hush(); this.phase = 'lobby'; this.g = null; this.end = null; this.pend = {}; this.lat = []; this.logs = []; if (!this.humans()) { this.seats = this.seats.map(q => q && q.id && q.away ? q : null); this.m = null; } this.push(); this.w.tbDirty.add(this.i); }
+  reset() { this.hush(); this.phase = 'lobby'; this.g = null; this.end = null; this.pend = {}; this.lat = []; this.logs = []; if (!this.humans()) { this.seats = this.seats.map(q => q && q.id && q.away ? q : null); this.m = null; this.text = !!(this.w.o.solo && this.R.modes); } this.push(); this.w.tbDirty.add(this.i); }
   view(s) {
-    const n = this.now(), v = { t: 'tv', i: this.i, ph: this.phase, me: s, q: this.seats.map((q, i) => q ? [q.name, q.id ? (q.away ? 2 : q.afk >= 2 ? 3 : 0) : 1, this.chips(i), q.id || 0] : 0), log: this.logs, w: this.watch.size };
+    const n = this.now(), v = { t: 'tv', i: this.i, ph: this.phase, me: s, q: this.seats.map((q, i) => q ? [q.name, q.id ? (q.away ? 2 : q.afk >= 2 ? 3 : 0) : 1, this.chips(i), q.id || 0] : 0), log: this.logs, w: this.watch.size }; if (this.R.modes) v.md = this.text ? 't' : 'v';
     const p = this.pend[s], sec = this.phase === 'play' && this.R.secret && this.R.secret(this), ps = sec ? (p ? [s] : []) : Object.keys(this.pend).map(Number); if (ps.length) { v.pd = ps; v.dl = Math.max(0, (p || this.pend[ps[0]]).until - n); } else if (this.phase === 'play' && this.R.until && this.R.until(this)) v.dl = Math.max(0, this.R.until(this) - n);
     if (this.g) { v.g = this.R.view(this, this.ins.includes(s) ? s : -1); v.ins = this.ins; } if (this.end) { v.end = this.end; v.nx = Math.max(0, this.nextAt - n); }
     if (this.fxq.length) v.fx = this.fxq.filter(f => f[1].to === undefined || f[1].to === s);
@@ -914,8 +921,8 @@ class World {
   raw(p, m) { if (p.c) { this.stat.out += m.length || m.byteLength; this.stat.msg++; p.c.send(m); } }
   send(id, m) { const p = this.ps.get(id); if (p) this.raw(p, typeof m === 'string' ? m : JSON.stringify(m)); }
   all(m, f) { const s = JSON.stringify(m); for (const p of this.ps.values()) if (p.c && (!f || f(p))) this.raw(p, s); }
-  row(p) { return [p.id, p.n, p.l, Math.round(p.x), Math.round(p.y), p.d, p.it, p.tb, p.st, p.mic ? 1 : 0, p.host ? 1 : 0, p.bc ? 1 : 0]; }
-  tbRow(t) { return [t.i, t.phase === 'lobby' ? 0 : t.phase === 'play' ? 1 : 2, t.seats.map(q => q ? (q.id && !q.away ? q.id : [q.name, q.id ? this.ps.get(q.id) ? this.ps.get(q.id).l : null : q.look]) : 0)]; }
+  row(p) { return [p.id, p.n, p.l, Math.round(p.x), Math.round(p.y), p.d, p.it, p.tb, p.st, p.mic ? 1 : 0, p.host ? 1 : 0, p.bc ? 1 : 0, p.sd || 0]; }
+  tbRow(t) { return [t.i, t.phase === 'lobby' ? 0 : t.phase === 'play' ? 1 : 2, t.seats.map(q => q ? (q.id && !q.away ? q.id : [q.name, q.id ? this.ps.get(q.id) ? this.ps.get(q.id).l : null : q.look]) : 0), t.text ? 1 : 0]; }
   addChips(id, d) { const p = this.ps.get(id); if (!p) return; p.chips += d; if (p.chips < 100) { p.chips = 1000; this.send(id, { t: 'sys', m: '籌碼見底了，財神爺補你到 1000。' }); } this.send(id, { t: 'chips', c: p.chips, d }); this.save(p); }
   connect(send) { return { send, p: null, last: this.now() }; }
   recv(c, m) {
@@ -937,25 +944,33 @@ class World {
     if (p) { if (p.c) { const o = p.c; p.c = null; o.p = null; try { o.send(JSON.stringify({ t: 'no', m: 'dup' })); o.close && o.close(); } catch (e) { } } p.n = n; p.l = this.look(d.l); }
     else { const [x, y] = MAP.spawn(); while (this.ps.has(this.nid)) this.nid = this.nid % 60000 + 1; p = { id: this.nid, n, l: this.look(d.l), x, y, d: 0, mv: 0, it: 0, tb: -1, st: -1, mic: 0, chips: acc ? acc.chips : START_CHIPS, tok, seq: 1 }; this.nid = this.nid % 60000 + 1; this.ps.set(p.id, p); if (tok) this.byTok.set(tok, p); }
     if (acc) { p.acc = acc; if (this.admin(acc)) p.host = 1; this.save(p); }
-    c.p = p; p.c = c; p.gone = 0; p.kn = new Map(); p.mic = 0; p.bc = 0; p.peers = null; p.seq++;
+    c.p = p; p.c = c; p.gone = 0; p.kn = new Map(); p.mic = 0; p.bc = 0; p.sd = 0; p.peers = null; p.seq++;
     const list = []; for (const q of this.ps.values()) if (q.c) list.push(this.row(q));
     this.raw(p, JSON.stringify({ t: 'hi', id: p.id, now: this.now(), at: this.target(), y: this.year(), ps: list, tb: this.tables.map(t => this.tbRow(t)), chips: p.chips, gc: this.gchat, ice: this.o.ice || null, rtc: !this.o.solo, host: p.host ? 1 : 0, ev: this.ev || null, v: this.o.ver || '' }));
     this.all({ t: 'pj', p: this.row(p) }, q => q !== p);
     if (p.tb >= 0) { const t = this.tables[p.tb], q = t.seats[p.st]; if (q) { q.away = false; q.afk = 0; q.name = p.n; } t.push(); this.tbDirty.add(t.i); }
     this.flush();
   }
-  drop(c) { const p = c.p; if (!p || p.c !== c) return; p.c = null; c.p = null; p.gone = this.now(); p.mic = 0; this.unwatch(p); if (p.tb >= 0) { const t = this.tables[p.tb], q = t.seats[p.st]; if (q) q.away = true; t.push(); this.tbDirty.add(t.i); } this.all({ t: 'pl', id: p.id }); this.flush(); }
+  drop(c) { const p = c.p; if (!p || p.c !== c) return; p.c = null; c.p = null; p.gone = this.now(); p.mic = 0; p.sd = 0; this.unwatch(p); if (p.tb >= 0) { const t = this.tables[p.tb], q = t.seats[p.st]; if (q) q.away = true; t.push(); this.tbDirty.add(t.i); } this.all({ t: 'pl', id: p.id }); this.flush(); }
   purge(p) { if (p.tb >= 0) this.stand(p); this.ps.delete(p.id); if (p.tok && !p.ban) this.byTok.delete(p.tok); }
-  move(c, b) { const p = c.p; if (!p || p.tb >= 0) return; const a = b instanceof Uint8Array ? b : new Uint8Array(b); if (a.length < 5) return; const ox = p.x, oy = p.y; p.x = Math.min(MAP.W - 10, Math.max(10, a[0] | a[1] << 8)); p.y = Math.min(MAP.H - 10, Math.max(190, a[2] | a[3] << 8)); p.d = a[4] & 3; p.mv = a[4] >> 2 & 1; p.seq++; if (Math.hypot(p.x - ox, p.y - oy) > 150) { const n = this.now(); if (n - (p.wpAt || 0) > 400) { p.wpAt = n; this.all({ t: 'pu', id: p.id, x: p.x, y: p.y, d: p.d }, q => q !== p); } } }
+  move(c, b) { const p = c.p; if (!p || p.tb >= 0) return; const a = b instanceof Uint8Array ? b : new Uint8Array(b); if (a.length < 5) return; if (p.sd) { if (!(a[4] >> 2 & 1) && Math.hypot((a[0] | a[1] << 8) - p.x, (a[2] | a[3] << 8) - p.y) < 150) return; p.sd = 0; this.upd(p, { sd: 0 }); } const ox = p.x, oy = p.y; p.x = Math.min(MAP.W - 10, Math.max(10, a[0] | a[1] << 8)); p.y = Math.min(MAP.H - 10, Math.max(190, a[2] | a[3] << 8)); p.d = a[4] & 3; p.mv = a[4] >> 2 & 1; p.seq++; if (Math.hypot(p.x - ox, p.y - oy) > 150) { const n = this.now(); if (n - (p.wpAt || 0) > 400) { p.wpAt = n; this.all({ t: 'pu', id: p.id, x: p.x, y: p.y, d: p.d }, q => q !== p); } } }
   upd(p, o) { this.all({ t: 'pu', id: p.id, ...o }); }
   // ---------- 玩家動作 ----------
   on_say(p, d) {
     const m = this.clean(d.m, 80), n = this.now(); if (!m || p.gag) return; if (n - (p.sayAt || 0) < (p.tb >= 0 ? 250 : 600)) return; p.sayAt = n;
+    // 狼人殺、誰是臥底：語音局不能打字，文字局要輪到自己才能打
+    { const t = p.tb >= 0 ? this.tables[p.tb] : null; if (t && t.R.modes && t.phase === 'play' && t.g && t.ins.includes(p.st)) { const no = d.g ? '這局結束前不能用全場發言' : !t.text ? '這是語音局，請用說的' : t.R.may(t, p.st) ? '' : '還沒輪到你，等一下再打字'; if (no) return this.send(p.id, { t: 'sys', m: no }); } }
     if (d.g) { if (n - (p.gAt || 0) < 3000 && !p.host) return this.send(p.id, { t: 'sys', m: '全場發言要間隔 3 秒' }); p.gAt = n; const e = { t: 'say', id: p.id, n: p.n, m, g: 1 }; this.gchat.push([p.n, m]); if (this.gchat.length > 20) this.gchat.shift(); this.all(e); }
     else {
       const t = p.tb >= 0 ? this.tables[p.tb] : null, play = t && t.phase === 'play' && t.g && t.ins.includes(p.st); if (play && t.R.said && t.R.said(t, p.st, m)) return;
       this.all({ t: 'say', id: p.id, n: p.n, m }, q => q === p || (e => e === 2 || (e === 1 && Math.abs(q.x - p.x) < 260 && Math.abs(q.y - p.y) < 220))(this.ears(q, p)));
     }
+  }
+  // 坐下：i 是座位編號，99 坐在地上，0 站起來
+  on_sd(p, d) {
+    const i = d.i | 0, s = MAP.sits[i - 1]; if (p.tb >= 0) return; if (!i) { if (p.sd) { p.sd = 0; this.upd(p, { sd: 0 }); } return; } if (!s && i !== 99) return;
+    if (s) { if (Math.hypot(s[0] - p.x, s[1] - p.y) > 160) return; for (const q of this.ps.values()) if (q !== p && q.c && q.sd === i) return this.send(p.id, { t: 'sys', m: '這裡有人坐了' }); p.x = s[0]; p.y = s[1]; p.d = s[2]; }
+    p.sd = i; p.mv = 0; p.seq++; this.upd(p, { sd: i, x: p.x, y: p.y, d: p.d });
   }
   on_em(p, d) { const n = this.now(); if (n - (p.emAt || 0) < 500) return; p.emAt = n; this.all({ t: 'em', id: p.id, e: d.e | 0 }, q => q.tb === p.tb && p.tb >= 0 || Math.abs(q.x - p.x) < 430 && Math.abs(q.y - p.y) < 430); }
   on_look(p, d) { p.l = this.look(d.l); const n = p.acc ? '' : this.clean(d.n, 8); if (n) p.n = n; this.save(p); this.upd(p, { l: p.l, n: p.n }); if (p.tb >= 0) { const q = this.tables[p.tb].seats[p.st]; if (q) q.name = p.n; this.tables[p.tb].push(); } }
@@ -973,8 +988,8 @@ class World {
   on_sit(p, d) {
     const t = this.tables[d.i | 0]; if (!t || p.tb >= 0) return; let s = d.s === undefined ? -1 : d.s | 0; const free = q => !q || (!q.id && t.phase !== 'end');
     if (s < 0 || s >= t.seats.length || !free(t.seats[s])) { const pos = MAP.SEATS[t.d.sh], near = f => t.seats.map((q, i) => f(q) ? i : -1).filter(i => i >= 0).sort((a, b) => Math.hypot(t.d.x + pos[a][0] - p.x, t.d.y + pos[a][1] - p.y) - Math.hypot(t.d.x + pos[b][0] - p.x, t.d.y + pos[b][1] - p.y))[0]; s = near(q => !q); if (s === undefined || (t.phase === 'play' && t.seats.some(q => q && !q.id))) { const b = near(q => q && !q.id); if (b !== undefined) s = b; } if (s === undefined) return this.send(p.id, { t: 'sys', m: '這桌坐滿了，可以先觀戰' }); }
-    this.unwatch(p); const old = t.seats[s]; t.seats[s] = { id: p.id, name: p.n, afk: 0 }; p.tb = t.i; p.st = s; const o = MAP.SEATS[t.d.sh][s]; p.x = t.d.x + o[0]; p.y = t.d.y + o[1]; p.d = o[2]; p.mv = 0; p.seq++;
-    if (old && t.phase === 'play' && t.ins.includes(s)) t.log(`${p.n} 接手 ${old.name} 的牌`); this.upd(p, { tb: p.tb, st: p.st, x: p.x, y: p.y, d: p.d }); this.tbDirty.add(t.i); t.push(); this.voice();
+    this.unwatch(p); p.sd = 0; const old = t.seats[s]; t.seats[s] = { id: p.id, name: p.n, afk: 0 }; p.tb = t.i; p.st = s; const o = MAP.SEATS[t.d.sh][s]; p.x = t.d.x + o[0]; p.y = t.d.y + o[1]; p.d = o[2]; p.mv = 0; p.seq++;
+    if (old && t.phase === 'play' && t.ins.includes(s)) t.log(`${p.n} 接手 ${old.name} 的牌`); this.upd(p, { tb: p.tb, st: p.st, sd: 0, x: p.x, y: p.y, d: p.d }); this.tbDirty.add(t.i); t.push(); this.voice();
   }
   stand(p) {
     const t = this.tables[p.tb], s = p.st; if (!t) return; const o = MAP.SEATS[t.d.sh][s];
@@ -984,6 +999,7 @@ class World {
   }
   on_up(p) { if (p.tb >= 0) this.stand(p); }
   on_go(p) { const t = this.tables[p.tb]; if (t && t.phase !== 'play') t.start(); }
+  on_md(p, d) { const t = this.tables[p.tb]; if (!t || !t.R.modes || t.phase === 'play') return; const v = d.m === 't'; if (v === t.text) return; t.text = v; t.log(`${p.n} 選了${v ? '文字局' : '語音局'}`); this.tbDirty.add(t.i); t.push(); }
   on_bot(p, d) { const t = this.tables[p.tb]; if (!t || t.phase === 'play') return; if (d.x) { for (let i = t.seats.length - 1; i >= 0; i--) if (t.seats[i] && !t.seats[i].id) { t.seats[i] = null; break; } } else t.addBot(false); this.tbDirty.add(t.i); t.push(); }
   on_a(p, d) { const t = this.tables[p.tb]; if (t) t.act(p.st, d.a); }
   on_ink(p, d) { const t = this.tables[p.tb]; if (t && t.phase === 'play' && t.R.draw) t.R.draw(t, p.st, d.d); }
@@ -1012,12 +1028,12 @@ class World {
     if (A >= 0) return 0; if (a.tb >= 0 && a.tb === b.tb) return 2; return MAP.roomOf(a.x, a.y) === MAP.roomOf(b.x, b.y) ? 1 : 0;
   }
   // ---------- 語音配對：同桌一定連，再來是附近的人，每人最多 10 條附近的線 ----------
-  hears(a, b) { return b.bc && b.mic ? 2 : this.ears(a, b); }
+  hears(a, b) { if (b.bc && b.mic) return 2; const B = this.sealed(b), t = B >= 0 && this.tables[B]; return t && t.text && t.phase === 'play' ? 0 : this.ears(a, b); }
   voice() {
     if (this.o.solo) return; const L = [...this.ps.values()].filter(p => p.c), CAP = 10, cand = [], old = this.pairs, now = new Map(), deg = new Map();
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
       const a = L[i], b = L[j]; if (!a.mic && !b.mic) continue; const key = a.id < b.id ? a.id + ',' + b.id : b.id + ',' + a.id; if (a.bc || b.bc) { cand.push([-3, key, a, b]); continue; }
-      if (a.tb >= 0 && a.tb === b.tb) { cand.push([-2, key, a, b]); continue; } const x = this.ears(a, b), y = this.ears(b, a); if (!((x && b.mic) || (y && a.mic))) continue; if (x === 2 || y === 2) { cand.push([-1, key, a, b]); continue; }
+      if (a.tb >= 0 && a.tb === b.tb) { cand.push([-2, key, a, b]); continue; } const x = this.hears(a, b), y = this.hears(b, a); if (!((x && b.mic) || (y && a.mic))) continue; if (x === 2 || y === 2) { cand.push([-1, key, a, b]); continue; }
       const dd = Math.hypot(a.x - b.x, a.y - b.y), lim = old.has(key) ? 215 : 175; if (dd < lim) cand.push([old.has(key) ? dd * .7 : dd, key, a, b]);
     }
     cand.sort((x, y) => x[0] - y[0]);
