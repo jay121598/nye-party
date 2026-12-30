@@ -1,0 +1,10 @@
+{
+  "name": "nye-party",
+  "version": "1.0.0",
+  "private": true,
+  "description": "跨年不打烊：可以容納上百人的像素跨年會場",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "^8.18.0" }
+}
