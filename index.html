@@ -1478,14 +1478,16 @@ const AU = {
   mode(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) { } },
   // 關麥克風後重開一個音訊環境，不然手機會卡在通話音量
   renew() { const o = this.c; if (!o) return; this.c = null; this.bt = 0; this.on(); if (!this.c) { this.c = o; return; } for (const p of VO.m.values()) VO.wire(p); o.close().catch(() => { }); },
-  c: null, on() { if (!this.c) { try { this.c = new (window.AudioContext || window.webkitAudioContext)(); this.m = this.c.createGain(); this.m.gain.value = .5; this.m.connect(this.c.destination); this.b = this.c.createGain(); this.b.gain.value = 0; this.b.connect(this.m); this.vol(); if (!this.iv) this.iv = setInterval(() => this.bgm(), 200); } catch (e) { } } if (this.c && this.c.state !== 'running') this.c.resume(); },
-  vol() { if (this.b) this.b.gain.setTargetAtTime(SET.bgm && !SONG.on ? (BC.id ? .06 : VO.on ? .2 : .3) : 0, this.c.currentTime, .2); },
+  c: null, on() { if (!this.c) { try { this.c = new (window.AudioContext || window.webkitAudioContext)(); this.m = this.c.createGain(); this.m.gain.value = this.away ? 0 : .5; this.m.connect(this.c.destination); this.b = this.c.createGain(); this.b.gain.value = 0; this.b.connect(this.m); this.vol(); if (!this.iv) this.iv = setInterval(() => this.bgm(), 200); } catch (e) { } } if (this.c && this.c.state !== 'running' && !this.away) this.c.resume().catch(() => { }); },
+  // 離開畫面就安靜：音樂、音效、活動歌曲都停。開著麥克風的人視為還在通話，只留語音
+  away: false, leave(v) { this.away = v; SONG.hide(v); if (!this.c) return; this.m.gain.cancelScheduledValues(0); this.m.gain.value = v ? 0 : .5; if (v && !VO.on) this.c.suspend().catch(() => { }); else if (this.c.state !== 'running') this.c.resume().catch(() => { }); this.bt = 0; },
+  vol() { if (this.b) this.b.gain.setTargetAtTime(SET.bgm && !SONG.on && ME.on ? (BC.id ? .06 : VO.on ? .2 : .3) : 0, this.c.currentTime, .2); },
   t(f, d, ty = 'square', v = .12, at = 0, to = 0, out) { if (!this.c || (!out && !SET.sfx)) return; const t = this.c.currentTime + at, o = this.c.createOscillator(), g = this.c.createGain(); o.type = ty; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(out || this.m); o.start(t); o.stop(t + d + .02); },
   n(d, v = .2, at = 0, fr = 1200) { if (!this.c || !SET.sfx) return; if (!this.nb) { this.nb = this.c.createBuffer(1, this.c.sampleRate, this.c.sampleRate); const a = this.nb.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; } const t = this.c.currentTime + at, s = this.c.createBufferSource(), g = this.c.createGain(), f = this.c.createBiquadFilter(); s.buffer = this.nb; f.type = 'lowpass'; f.frequency.setValueAtTime(fr, t); f.frequency.exponentialRampToValueAtTime(120, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(f); f.connect(g); g.connect(this.m); s.start(t, Math.random() * .4, d + .05); },
   arp(a, st = .09, ty = 'square', v = .1) { a.forEach((f, i) => f && this.t(f, st * 2.2, ty, v, i * st)); },
   bt: 0, bs: 0,
   bgm() { // 自己寫的小循環
-    if (!this.c || this.c.state !== 'running' || !SET.bgm) { this.bt = 0; return; } const q = .29; if (this.bt < this.c.currentTime) this.bt = this.c.currentTime + .05;
+    if (!this.c || this.c.state !== 'running' || !SET.bgm || this.away || !ME.on) { this.bt = 0; return; } const q = .29; if (this.bt < this.c.currentTime) this.bt = this.c.currentTime + .05;
     const CH = [[261.6, 329.6, 392, 493.9], [220, 261.6, 329.6, 392], [174.6, 220, 261.6, 329.6], [196, 246.9, 293.7, 349.2]], ME_ = [0, 659, 587, 523, 0, 587, 659, 784, 0, 659, 523, 440, 0, 523, 587, 494, 0, 523, 659, 880, 784, 0, 659, 587, 523, 0, 440, 523, 587, 494, 392, 0];
     while (this.bt < this.c.currentTime + .6) { const i = this.bs % 32, c = CH[(this.bs >> 3) % 4], at = this.bt - this.c.currentTime; if (i % 8 === 0) this.t(c[0] / 2, q * 5, 'triangle', .3, at, 0, this.b); if (i % 8 === 4) this.t(c[2] / 2, q * 3, 'triangle', .24, at, 0, this.b); this.t(c[[0, 2, 1, 3][i % 4]], q * 1.2, 'sine', .1, at, 0, this.b); if ((this.bs >> 5) % 2 && ME_[i]) this.t(ME_[i], q * 1.6, 'triangle', .15, at, 0, this.b); this.bs++; this.bt += q; }
   }
@@ -1526,12 +1528,12 @@ function onMsg(m) {
   const d = JSON.parse(m), f = ON[d.t]; if (f) f(d);
 }
 const ON = {
-  no(d) { NET.want = false; const msg = { code: '派對密碼不對，跟主揪確認一下', full: '會場滿了，等等再試', ban: '你被管理員請離會場了', dup: '這個帳號在別的地方登入了，這邊先離線', auth: '登入過期了，請再登入一次' }[d.m] || '進不去'; if (NET.ws) { const w = NET.ws; NET.ws = null; w.close(); } $('#net').hidden = true; ME.on = false; $('#hud').hidden = true; $('#tbl').hidden = true; $('#join').hidden = false; $('#go').disabled = false; if (d.m === 'auth') { ACC.set(''); ACC.show(false); } joinErr(msg); },
+  no(d) { NET.want = false; const msg = { code: '派對密碼不對，跟主揪確認一下', full: '會場滿了，等等再試', ban: '你被管理員請離會場了', dup: '這個帳號在別的地方登入了，這邊先離線', auth: '登入過期了，請再登入一次' }[d.m] || '進不去'; if (NET.ws) { const w = NET.ws; NET.ws = null; w.close(); } $('#net').hidden = true; ME.on = false; VO.reset(); if (VO.on) VO.toggle(); if (UNI || TACO || SONG.p) { TACO = 0; UNI = false; SONG.close(); } EVK = ''; AU.vol(); $('#hud').hidden = true; $('#tbl').hidden = true; $('#join').hidden = false; $('#go').disabled = false; if (d.m === 'auth') { ACC.set(''); ACC.show(false); } joinErr(msg); },
   hi(d) {
     // 伺服器更新過，手上的網頁是舊的就自動換新
     if (typeof VER !== 'undefined' && d.v && d.v !== VER) { let k = ''; try { k = sessionStorage.getItem('nye_v'); sessionStorage.setItem('nye_v', d.v); } catch (e) { k = d.v; } if (k !== d.v) return location.reload(); }
     clk = d.now - Date.now(); P.clear(); ME.id = d.id; ME.chips = d.chips; ME.host = d.host; ME.gag = 0; for (const r of d.ps) P.set(r[0], mkP(r)); d.tb.forEach(r => ON.tb({ r })); const p = P.get(ME.id); Object.assign(ME, { x: p.x, y: p.y, d: p.d, tb: p.tb, st: p.st, it: p.it }); VO.ice = d.ice; VO.can = d.rtc;
-    if (!ME.on) { ME.on = true; lines.length = 0; for (const [n, m] of d.gc) lines.push({ n, m, g: 1, at: Date.now() - 6000 }); addLog('', '拖曳畫面或按方向鍵走動，走到牌桌旁邊就能坐下。', 0, 1); awake(); }
+    if (!ME.on) { ME.on = true; AU.vol(); lines.length = 0; for (const [n, m] of d.gc) lines.push({ n, m, g: 1, at: Date.now() - 6000 }); addLog('', '拖曳畫面或按方向鍵走動，走到牌桌旁邊就能坐下。', 0, 1); awake(); }
     NET.tries = 0; $('#net').hidden = true; $('#join').hidden = true; $('#hud').hidden = false; joinErr(''); hostBtn(); VO.ui(); { const k = d.ev ? d.ev.k + d.ev.at : ''; if (k !== EVK) { EVK = k; if (d.ev) runEv(d.ev, 1); else if (UNI || TACO) EVFX.stop(); } } if (ME.tb < 0) TB.close(); if (VO.on) { NET.send({ t: 'mic', on: 1 }); if (BC.me) NET.send({ t: 'bc', on: 1 }); } hudCnt();
   },
   pj(d) { const p = mkP(d.p); P.set(p.id, p); hudCnt(); }, pl(d) { P.delete(d.id); hudCnt(); },
@@ -1728,7 +1730,7 @@ cv.addEventListener('pointermove', e => { if (e.pointerId !== joy.id) return; co
 const joyEnd = e => { if (e.pointerId !== joy.id) return; const tap = !joy.on && performance.now() - joy.t < 450; joy.id = null; joy.on = false; if (tap) tapAt(...pt(e)); }; cv.addEventListener('pointerup', joyEnd); cv.addEventListener('pointercancel', joyEnd);
 function tapAt(px, py) { closePop(); const d = CWd / VW(), W = lo.width, H = lo.height, ox = clampN(cam.x - W / 2, 0, MAP.W - W), oy = clampN(cam.y - H / 2, 0, MAP.H - H), x = px * d / SZ + ox, y = py * d / SZ + oy; let b = null; for (const p of P.values()) if (p.id !== ME.id && Math.abs(p.x - x) < 13 && y < p.y + 6 && y > p.y - 42 && (!b || p.y > b.y)) b = p; if (b) return card(b); for (const i of MAP.items) if (Math.hypot(i.x - x, i.y - 14 - y) < 32 && Math.hypot(i.x - ME.x, i.y - ME.y) < 60) { return i.k === 'fw' ? NET.send({ t: 'fw', v: i.v }) : NET.send({ t: 'item', v: i.v }); } }
 addEventListener('keydown', e => { if (typing()) { if (e.key === 'Escape') document.activeElement.blur(); return; } const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (k === 'Escape') return closePop(); if (k === 'Enter' && ME.on) { if (document.activeElement && document.activeElement.tagName === 'BUTTON' && document.activeElement !== document.body) return; e.preventDefault(); return chat(); } if ((k === 'e' || k === ' ') && near && ME.tb < 0 && !(document.activeElement && document.activeElement.tagName === 'BUTTON')) { e.preventDefault(); return near(); } key.add(k); if (k.startsWith('Arrow')) e.preventDefault(); });
-for (const ev of ['pointerup', 'click']) document.addEventListener(ev, () => { if (AU.c && AU.c.state !== 'running') AU.c.resume().catch(() => { }); }, true);
+for (const ev of ['pointerup', 'click']) document.addEventListener(ev, () => { if (AU.c && AU.c.state !== 'running' && !AU.away) AU.c.resume().catch(() => { }); }, true);
 addEventListener('keyup', e => key.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key)); addEventListener('blur', () => key.clear());
 for (const ev of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(ev, e => { if (!typing()) e.preventDefault(); }, { passive: false });
 
@@ -1778,12 +1780,13 @@ const SONG = {
     try { await this.api(); } catch (x) { if (id === this.id) st.textContent = '歌曲載入失敗'; return; } if (id !== this.id) return;
     const say = m => { if (id === this.id) st.textContent = m; }, el = () => Math.max(0, (now() - at) / 1000);
     this.p = new YT.Player('ytp', { width: 200, height: 200, videoId: e.yt, playerVars: { autoplay: 1, playsinline: 1, controls: 1, rel: 0, start: Math.floor(el()) }, events: {
-      onReady: v => { if (id !== this.id) return; const p = v.target, D = p.getDuration(); if (D && el() > D - 2) return this.close(); p.setVolume(60); p.playVideo(); setTimeout(() => { if (id === this.id && !this.on) say('點影片的播放鍵，就能一起聽'); }, 2500); },
+      onReady: v => { if (id !== this.id) return; const p = v.target, D = p.getDuration(); if (D && el() > D - 2) return this.close(); p.setVolume(60); if (!document.hidden) p.playVideo(); setTimeout(() => { if (id === this.id && !this.on) say('點影片的播放鍵，就能一起聽'); }, 2500); },
       onStateChange: v => { if (id !== this.id) return; const s = v.data; if (s === 1) { if (!this.on && el() > 3 && Math.abs(v.target.getCurrentTime() - el()) > 3) v.target.seekTo(el(), true); this.on = true; say('按住標題可以拖開'); if (e.k === 'taco') TACO = performance.now() + Math.max(0, v.target.getDuration() - v.target.getCurrentTime()) * 1000; } else if (s === 2) this.on = false; else if (s === 0) { this.close(); } AU.vol(); },
       onError: () => say('這首歌現在不能播放')
     } });
   },
-  close() { this.id++; if (this.p) { try { this.p.destroy(); } catch (e) { } this.p = null; } this.on = false; $('#songs').replaceChildren(); AU.vol(); }
+  hide(v) { const p = this.p; if (!p || !p.pauseVideo) return; try { if (v) { this.held = this.on; p.pauseVideo(); } else if (this.held) { this.held = false; p.playVideo(); } } catch (e) { } },
+  close() { this.held = false; this.id++; if (this.p) { try { this.p.destroy(); } catch (e) { } this.p = null; } this.on = false; $('#songs').replaceChildren(); AU.vol(); }
 };
 function menu() {
   const tg = (k, on, off) => { const b = btn(SET[k] ? on : off, () => { SET[k] = !SET[k]; LS.s(k, SET[k]); b.textContent = SET[k] ? on : off; b.className = SET[k] ? 'on' : ''; if (k === 'far') resize(); else { AU.on(); AU.vol(); } }, SET[k] ? 'on' : ''); return b; };
@@ -1803,7 +1806,8 @@ function mapUI() {
   c.addEventListener('click', e => { const r = lrect(c), [px, py] = pt(e); if (warp((px - r.x) / r.w * MAP.W, (py - r.y) / r.h * MAP.H)) closePop(); }); pop('mapp', 'c wide', '地圖', [h('p', { cls: 'sm' }, '點哪裡就到哪裡'), h('div', { id: 'map' }, c)], { toggle: 1 });
 }
 async function awake() { try { if (ME.on && navigator.wakeLock && document.visibilityState === 'visible') await navigator.wakeLock.request('screen'); } catch (e) { } }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; AU.c && AU.on(); awake(); if (!NET.solo && NET.want && ME.on && !NET.ws) { NET.tries = 0; NET.open(); } });
+addEventListener('pagehide', () => AU.leave(true)); addEventListener('pageshow', () => { if (!document.hidden) AU.leave(false); });
+document.addEventListener('visibilitychange', () => { AU.leave(document.hidden); if (document.hidden) return; AU.c && AU.on(); awake(); if (!NET.solo && NET.want && ME.on && !NET.ws) { NET.tries = 0; NET.open(); } });
 $('#bC').onclick = chat; $('#bE').onclick = emo; $('#bM').onclick = menu; $('#bP').onclick = mapUI; $('#bW').onclick = warpUI; $('#bH').onclick = hostUI; $('#mic').onclick = () => VO.toggle(); $('#ear').onclick = () => VO.ear();
 
 // ---------- 進場 ----------
