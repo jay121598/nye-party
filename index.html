@@ -11,7 +11,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a1740;color:var(--ol
 #app{position:fixed;left:0;top:0;overflow:hidden;transform-origin:0 0}
 .rot{--st:env(safe-area-inset-right);--sr:env(safe-area-inset-bottom);--sb:env(safe-area-inset-left);--sl:env(safe-area-inset-top)}
 canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-canvas#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:60;image-rendering:pixelated;display:none}
+canvas#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:28;image-rendering:pixelated;display:none}
 [hidden]{display:none!important}
 button,.pl{font-size:var(--f);color:var(--ol);background:var(--cr);border:3px solid var(--ol);border-radius:8px;box-shadow:inset 0 -4px 0 #ecd29a,0 2px 0 rgba(20,10,40,.4)}
 button{min-height:44px;padding:4px 14px;cursor:pointer;touch-action:manipulation}
@@ -33,6 +33,9 @@ input{font-size:max(16px,var(--f));width:100%;min-height:44px;padding:6px 12px;c
 #log div{align-self:flex-start;background:rgba(36,28,66,.82);color:#fff6dc;border-radius:6px;padding:2px 9px;max-width:100%;overflow-wrap:anywhere}#log b{color:#8fd8f0;margin-right:6px}#log .g b{color:#ffcf4d}
 #ctx{align-self:center;display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;justify-content:center}#ctx button{min-height:50px;padding:6px 20px}
 #bot{justify-content:space-between}#bot button{min-width:52px;padding:4px 12px}
+#bot{align-items:flex-end}#br{display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}.land #br{flex-direction:row}#mic,#ear{white-space:nowrap}
+#song{position:absolute;z-index:29;right:calc(10px + var(--sr));top:calc(118px + var(--st));width:212px;background:var(--cr);border:3px solid var(--ol);border-radius:10px;padding:5px 3px;box-shadow:0 4px 0 rgba(20,10,40,.4)}#song .row{padding:0 4px 5px 8px}#song b{flex:1;font-weight:400}#song button{min-width:40px;min-height:34px;padding:0;background:var(--rd);box-shadow:none}#song p{margin:0;padding:3px 6px 0;text-align:center}.yt,.yt iframe{display:block;width:200px;height:200px;border:0}.land #song{top:calc(60px + var(--st))}#song .row{cursor:move;touch-action:none}
+.wps{display:grid;grid-template-columns:1fr 1fr;gap:8px}.land .wps{grid-template-columns:repeat(4,1fr)}#tr{flex-wrap:wrap;justify-content:flex-end;max-width:170px}.land #tr{max-width:none}.land #warpp{width:min(780px,calc(100% - 24px))}.wps button{padding:6px 6px 9px;text-align:center}.wps b,.wps small{display:block;line-height:1.3}.wps small{font-size:var(--s);color:#7a6a80}
 #mic{position:relative}#mic.sp{outline:4px solid var(--gr)}
 .pop{position:absolute;z-index:30;background:var(--cr);border:3px solid var(--ol);border-radius:12px;box-shadow:inset 0 0 0 3px #ffe0a0,0 6px 0 rgba(20,10,40,.45);padding:14px;display:flex;flex-direction:column;gap:10px;max-height:calc(100% - 24px)}
 .pop.c{left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,calc(100% - 24px))}
@@ -105,14 +108,14 @@ button.cd:active,button.tl:active{box-shadow:none}
 </style></head><body><div id="app">
 <canvas id="cv" aria-label="跨年會場，拖曳或用方向鍵走動"></canvas>
 <div id="hud" hidden>
- <div class="row" id="top"><div class="pl d" id="cds"><b></b><span></span></div><div class="row"><div class="pl d" id="cnt"></div><button id="bM" class="g">選單</button></div></div>
+ <div class="row" id="top"><div class="pl d" id="cds"><b></b><span></span></div><div class="row" id="tr"><div class="pl d" id="cnt"></div><button id="bM" class="g">選單</button><button id="bH" class="b" hidden>管理</button></div></div>
  <div class="pl" id="zone"></div>
  <div id="log" aria-live="polite"></div><div id="ctx"></div>
- <div class="row" id="bot"><div class="row"><button id="bC">聊天</button><button id="bE">表情</button></div><div class="row"><button id="bP">地圖</button><button id="mic">語音 關</button></div></div>
+ <div class="row" id="bot"><div class="row"><button id="bC">聊天</button><button id="bE">表情</button></div><div id="br"><div class="row"><button id="bP">地圖</button><button id="bW" class="g">傳送</button></div><div class="row"><button id="ear" class="on">收聽 開</button><button id="mic">說話 關</button></div></div></div>
 </div>
 <div id="tbl" hidden></div><div id="po" hidden></div>
 <div id="join"><div class="card"><h1>跨年<i>不打烊</i></h1><div class="look" id="lw"><canvas id="lk" width="56" height="75"></canvas><div id="ops"></div></div><form id="lf" hidden><div class="row"><button type="button" id="t1" class="on" style="flex:1">登入</button><button type="button" id="t2" style="flex:1">註冊新帳號</button></div><input id="un" name="username" maxlength="8" placeholder="名字（2 到 8 個字）" autocomplete="username" autocapitalize="none" spellcheck="false" aria-label="名字"><div class="row"><input id="up" name="password" type="password" maxlength="72" placeholder="密碼（至少 6 個字）" autocomplete="current-password" aria-label="密碼"><button type="button" id="eye" aria-label="顯示密碼">看</button></div><input id="pw" maxlength="40" placeholder="派對密碼（主揪會給你）" autocomplete="off" aria-label="派對密碼" hidden><button id="ls" class="g">登入</button><p class="sm" id="lh"></p></form><div id="hi" class="row" hidden><b id="hn" style="flex:1"></b><button id="lo">登出</button></div><input id="nm" maxlength="8" placeholder="你的名字（最多 8 個字）" autocomplete="off" aria-label="名字" hidden><p class="sm" id="je" role="alert" hidden></p><div class="row" id="oris"></div><div class="row" id="gr"><button id="rnd">隨機造型</button><button id="go" class="g" style="flex:1">進場</button></div></div></div>
-<div id="pops"></div><div id="toast" aria-live="polite"></div><div id="ann" hidden></div><div id="big" hidden></div><canvas id="fx"></canvas>
+<div id="pops"></div><div id="songs"></div><div id="toast" aria-live="polite"></div><div id="ann" hidden></div><div id="big" hidden></div><canvas id="fx"></canvas>
 <div id="net" hidden><div class="pop" style="position:static"><h2 style="padding:0">連線中斷了</h2><p>正在重新連線，你的位子和籌碼會保留 2 分鐘。</p></div></div>
 </div><script>/*NEEDPW*/(()=>{"use strict";
 // =====================================================================
@@ -937,13 +940,30 @@ const MAP = (() => {
     { k: 'item', v: 4, x: 1024, y: 990, n: '拿關東煮' }, { k: 'item', v: 5, x: 800, y: 930, n: '拿汽水' }, { k: 'item', v: 7, x: 904, y: 986, n: '拿飯糰' },
     { k: 'fw', v: 0, x: 700, y: 206, n: '放煙火' }, { k: 'fw', v: 1, x: 820, y: 206, n: '放煙火' }, { k: 'fw', v: 2, x: 940, y: 206, n: '放煙火' }, { k: 'fw', v: 3, x: 1060, y: 206, n: '放煙火' }
   ];
+  // 可以吃喝的東西：編號 → [按鈕動詞, 名字, 吃完說的話]
+  const food = { 1: ['喝', '熱可可', '好暖～'], 3: ['吃', '棉花糖', '甜！'], 4: ['吃', '關東煮', '好好吃！'], 5: ['喝', '汽水', '嗝～'], 7: ['吃', '飯糰', '飽了'] };
   const zones = [['河岸煙火區', 0, 192, W, 220], ['麻將館', 0, 412, 590, 400], ['UNO 派對區', 0, 812, 590, 388], ['撲克館', 1170, 412, 590, 400], ['德州撲克與 21 點', 1170, 812, 590, 388], ['跨年廣場', 590, 412, 580, 456], ['小超商', 590, 868, 580, 332], ['狼人村', 0, 1200, 590, 440], ['大富翁館', 590, 1200, 580, 440], ['派對桌遊區', 1170, 1200, 590, 440]];
+  // 傳送點：名字、位置、旁邊的小字
+  const warps = [['跨年廣場', 880, 690, '大螢幕倒數'], ['河岸煙火區', 880, 300, '煙火、悄悄話地毯'], ['麻將館', 304, 644, '台灣麻將'], ['UNO 派對區', 280, 1024, 'UNO、抽鬼牌'], ['撲克館', 1456, 644, '大老二、撿紅點、排七'], ['德州與 21 點', 1452, 1024, '德州撲克、21 點'], ['狼人村', 285, 1452, '狼人殺'], ['大富翁館', 880, 1450, '大富翁'], ['派對桌遊區', 1450, 1404, '猜畫、臥底、吹牛、棋類'], ['小超商', 884, 1090, '關東煮、飯糰、汽水']];
   const spawn = () => [760 + Math.random() * 240, 620 + Math.random() * 170];
   const blocked = (x, y) => { for (const s of solids) if (x + 6 > s[0] && x - 6 < s[0] + s[2] && y + 1 > s[1] && y - 5 < s[1] + s[3]) return true; return false; };
   const roomOf = (x, y) => { for (let i = 0; i < rooms.length; i++) { const r = rooms[i]; if (x > r[0] && x < r[0] + r[2] && y > r[1] && y < r[1] + r[3]) return i + 1; } return 0; };
   const zoneOf = (x, y) => { for (const z of zones) if (x >= z[1] && x < z[1] + z[3] && y >= z[2] && y < z[2] + z[4]) return z[0]; return ''; };
-  return { W, H, SEATS, BODY, tables, solids, rooms, items, zones, spawn, blocked, roomOf, zoneOf };
+  return { W, H, SEATS, BODY, tables, solids, rooms, items, food, zones, warps, spawn, blocked, roomOf, zoneOf };
 })();
+
+// =====================================================================
+// 活動：管理員按一下，全場一起發生。要加新活動，在這裡加一行，
+// 再到 app.js 的 EVFX 寫畫面效果（沒寫也可以，會只跳出標題）
+//   k 代號、n 按鈕名稱、m 全場看到的標題、chips 每人發多少籌碼
+//   yt 要播的 YouTube 影片代號、hold 會持續到管理員按「停止活動」（晚進場的人也會看到）
+// =====================================================================
+const EVENTS = [
+  { k: 'taco', n: '塔可雨', m: '塔可雨來了！', yt: 'npjF032TDDQ', hold: 1 },
+  { k: 'xf', n: '興附起來', m: '興附起來！全員換上運動服', yt: '7mNrGqrCkKU', hold: 1 },
+  { k: 'show', n: '煙火秀', m: '煙火秀開始，快抬頭看！' },
+  { k: 'red', n: '全場發紅包', m: '紅包來了，每人 888 籌碼！', chips: 888 }
+];
 // =====================================================================
 // 像素畫：全部用程式畫出來，粗描邊、粉嫩配色、大頭加腮紅
 // =====================================================================
@@ -995,23 +1015,29 @@ const HAIRS = ['短髮', '妹妹頭', '刺蝟頭', '長髮', '雙馬尾', '丸�
 const OUTF = ['帽T', '圍巾外套', '吊帶褲'];
 const AW = 30, AH = 40;
 const _av = new Map();
+let UNI = false; // 興附起來：全場換運動服
 function avatar(l, d, f) { // d 0 下 1 上 2 左 3 右；f 0 站 1 2 走
+  if (UNI && l[5] !== 3) l = [l[0], l[1], l[2], 0, l[4], 3];
   const k = l.join() + '_' + d + '_' + f; let c = _av.get(k); if (c) return c;
   if (d === 3) { c = mk(AW, AH); const g = c.getContext('2d'); g.translate(AW, 0); g.scale(-1, 1); g.drawImage(avatar(l, 2, f), 0, 0); } else c = drawAv(l, d, f);
   if (_av.size > 1600) _av.clear(); _av.set(k, c); return c;
 }
 function drawAv(l, d, f) {
-  const [ski, h, hci, oc, hat, of] = l, a = new Art(AW, AH), sk = SKIN[ski], hc = HAIRC[hci], cl = CLOTH[oc], side = d === 2, back = d === 1, cx = 15, y = f ? -1 : 0, hy = 18 + y;
-  const pant = of === 2 ? '#5f7fc4' : oc === 9 ? '#8a86a8' : '#5b5578', H = { l: lt(hc, .28) };
+  const [ski, h, hci, oc, hat, of] = l, a = new Art(AW, AH), sk = SKIN[ski], hc = HAIRC[hci], cl = of === 3 ? '#f6f5f8' : CLOTH[oc], side = d === 2, back = d === 1, cx = 15, y = f ? -1 : 0, hy = 18 + y;
+  const pant = of === 3 ? '#34323f' : of === 2 ? '#5f7fc4' : oc === 9 ? '#8a86a8' : '#5b5578', H = { l: lt(hc, .28) };
   // 後面的頭髮
   if (!back) { if (h === 3) a.rr(5, hy - 4, side ? 18 : 20, 17, 7, hc, H); if (h === 4) side ? a.el(20, hy + 5, 4, 7, hc, H) : a.el(4.5, hy + 5, 3.4, 6.5, hc, H).el(25.5, hy + 5, 3.4, 6.5, hc, H); if (h === 8) side ? a.el(24, hy + 2, 3.6, 7, hc, H) : a.el(24, hy - 5, 4.5, 5, hc, H); }
   // 腳
   const L = [[11, f === 1 ? -2 : 0], [16, f === 2 ? -2 : 0]]; if (side) { L[0][0] = f === 1 ? 10 : f === 2 ? 14 : 12; L[1][0] = f === 1 ? 16 : f === 2 ? 13 : 14; L[0][1] = L[1][1] = 0; }
-  for (const [x, u] of L) { a.rr(x, 33, 3, 4 + u, 0, pant, { s: 0 }); a.rr(x - (side ? 1 : 0), 36 + u, 4, 2, 1, '#6a4a4a', { s: 0 }); }
+  for (const [x, u] of L) { a.rr(x, 33, 3, 4 + u, 0, pant, { s: 0 }); if (of === 3) a.px(x, 35, 3, Math.max(0, 2 + u), sk).px(side ? x + 1 : x < 14 ? x : x + 2, 33, 1, 2, '#f6f5f8'); a.rr(x - (side ? 1 : 0), 36 + u, 4, 2, 1, '#6a4a4a', { s: 0 }); }
   // 身體和手
   const h1 = f === 1 ? -2 : 0, h2 = f === 2 ? -2 : 0;
-  if (!side) { a.el(8.5, 30 + y + h1, 2.3, 3, cl, { s: 1 }).el(21.5, 30 + y + h2, 2.3, 3, cl, { s: 1 }); a.px(7, 32 + y + h1, 2, 2, sk).px(21, 32 + y + h2, 2, 2, sk); }
+  if (!side) { a.el(8.5, 30 + y + h1, 2.3, 3, cl, { s: 1 }).el(21.5, 30 + y + h2, 2.3, 3, cl, { s: 1 }); a.px(7, 32 + y + h1, 2, 2, sk).px(21, 32 + y + h2, 2, 2, sk); if (of === 3) a.px(7, 30 + y + h1, 2, 2, sk).px(21, 30 + y + h2, 2, 2, sk); }
   a.rr(9.5, 25 + y, 11, 10, 3.5, cl);
+  if (of === 3) { // 興附運動服：白上衣、肩膀兩道黑、黑短褲白邊
+    const K = '#2b2934'; a.px(10, 32 + y, 10, 3, pant); if (side) a.px(12, 26 + y, 6, 3, K).px(18, 32 + y, 1, 2, '#f6f5f8');
+    else { a.px(11, 26 + y, 2, 2, K).px(10, 28 + y, 2, 3, K).px(17, 26 + y, 2, 2, K).px(18, 28 + y, 2, 3, K).px(10, 32 + y, 1, 3, '#f6f5f8').px(19, 32 + y, 1, 3, '#f6f5f8'); if (!back) a.px(15, 28 + y, 1, 1, K).px(17, 28 + y, 1, 1, K).px(16, 29 + y, 1, 1, K); }
+  }
   if (of === 0) { if (!back) a.px(13, 31 + y, 4, 2, dk(cl)); else a.rr(11, 26 + y, 8, 3, 1.5, dk(cl, .12), { s: 0, o: 0 }); }
   if (of === 1) { a.px(14, 28 + y, 1, 6, dk(cl, .35)); a.rr(9, 25 + y, 12, 3, 1.5, CLOTH[(oc + 3) % 9], { s: 1 }); if (!back) a.rr(17, 27 + y, 3, 5, 1, CLOTH[(oc + 3) % 9], { s: 1 }); }
   if (of === 2) { a.rr(10, 30 + y, 10, 5, 1, pant, { s: 1, o: 0 }); a.px(11, 27 + y, 2, 3, pant).px(17, 27 + y, 2, 3, pant); if (!back) a.px(11, 29 + y, 1, 1, '#ffe07a').px(18, 29 + y, 1, 1, '#ffe07a'); }
@@ -1049,6 +1075,8 @@ function drawAv(l, d, f) {
 // 手上拿的東西
 const ITEM = [null, a => a.rr(1, 4, 6, 6, 1.5, '#fffaf0', { s: 1 }).px(2, 5, 4, 1, '#8a5a3a').px(3, 1, 1, 2, '#e8e4f8').px(5, 0, 1, 2, '#e8e4f8'), a => a.px(4, 4, 1, 7, '#8a86a8'), a => a.px(4, 8, 1, 4, '#fff4dc').un([[4.5, 4, 4, 3.4], [2.6, 5, 2.6, 2.4], [6.6, 5, 2.6, 2.4]], '#ffb8d8', { s: 1 }), a => a.rr(1, 5, 7, 6, 1.5, '#ff9a6a', { s: 1 }).px(3, 1, 1, 5, '#e8b070').px(5, 0, 1, 6, '#e8b070').px(2, 2, 3, 2, '#fff4dc').px(4, 1, 3, 2, '#c98a5a'), a => a.rr(2, 3, 5, 8, 1, '#ff7a7a', { s: 1 }).px(3, 5, 3, 2, '#fff').px(4, 1, 1, 2, '#fff'), a => a, a => a.po([[0, 10], [4.5, 2], [9, 10]], '#fffdf4').px(3, 8, 3, 2, '#3a4a4a')];
 const _it = []; const itemImg = v => _it[v] || (_it[v] = (() => { const a = new Art(11, 13); ITEM[v](a); return a.c; })());
+const tacoImg = (() => { let c; return () => c || (c = (() => { const a = new Art(22, 17); a.sh((X, Y) => ((X - 12) / 8.6) ** 2 + ((Y - 13) / 10.5) ** 2 <= 1 && Y < 14, 2, 1, 21, 14, '#e09a3c'); for (const [x, y, q] of [[5, 6, '#7ccf5c'], [7, 4, '#e8504a'], [9, 3, '#7ccf5c'], [12, 2, '#ffe07a'], [14, 3, '#7ccf5c'], [16, 5, '#e8504a'], [18, 7, '#7ccf5c']]) a.rr(x - 1, y - 1, 4, 4, 1.5, q, { s: 1 }); a.sh((X, Y) => ((X - 10) / 8.4) ** 2 + ((Y - 15) / 9.4) ** 2 <= 1 && Y < 15.5, 1, 5, 20, 16, '#ffc857', { l: '#ffe39a' }); a.px(6, 11, 1, 1, '#d9962e').px(11, 9, 1, 1, '#d9962e').px(13, 13, 1, 1, '#d9962e').px(8, 13, 1, 1, '#d9962e'); return a.c; })()); })();
+const redImg = (() => { let c; return () => c || (c = new Art(13, 17).rr(1, 1, 10, 14, 1, '#e8404e').px(2, 2, 8, 3, '#c42c40').rr(4, 4, 4, 4, 1, '#ffcf4d', { s: 0 }).c); })();
 const balloon = (() => { let c; return () => c || (c = (() => { const a = new Art(16, 30); a.el(8, 8, 6, 7, '#ff8fa8').po([[7, 15], [9, 15], [10, 17], [6, 17]], '#ff8fa8', { s: 0 }); a.px(5, 4, 2, 3, '#ffd8e0'); for (let i = 18; i < 29; i++) a.px(8 + (i % 6 > 2 ? 1 : 0), i, 1, 1, '#fff'); return a.c; })()); })();
 
 // =====================================================================
@@ -1285,7 +1313,7 @@ const TB = {
       if (v.ph === 'play') { if (v.me >= 0 && !inG) act = [h('p', {}, '這局打完就換你加入')]; else if (v.me >= 0 && v.q[v.me][1] === 3) act = [btn('我回來了', () => NET.send({ t: 'back' }), 'g')]; else if (!act.length) { const w = (v.pd || []).map(s => v.q[s] && v.q[s][0]).filter(Boolean); act = [h('p', { cls: 'sm' }, w.length ? `等 ${w.slice(0, 3).join('、')}` : '…')]; } }
       if (v.end) { const E = v.end; end = h('div', { cls: 'res' }, h('h2', {}, E.t), E.tai && E.tai.length ? h('div', { cls: 'ta' }, E.tai.map(x => h('span', {}, `${x[0]} ${x[1]} 台`))) : null, E.r.map(x => h('div', { cls: 'rr' }, h('span', {}, x.nm), h('em', {}, x.n), h('s', { cls: x.d > 0 ? 'p' : x.d < 0 ? 'm' : '' }, (x.d > 0 ? '+' : '') + x.d))), E.x ? h('p', { cls: 'sm', css: 'text-align:center' }, E.x) : null); act = v.me >= 0 ? [h('button', { cls: 'g', id: 'nx', on: () => NET.send({ t: 'go' }), type: 'button', 'data-s': '' }, '下一局')] : []; if (side) side = [end, ...side]; else mid = [end, ...mid]; }
     }
-    const lgx = Date.now() - (this.lastAt || 0) < 9000 ? this.last : v.log[v.log.length - 1] || ''; e.replaceChildren(top, h('div', { cls: 'bar' }, h('i', { id: 'tbar' })), side ? h('div', { cls: 'sd' }, side) : '', h('div', { cls: 'tm' }, mid), hand || '', h('div', { cls: 'act' }, act), h('div', { cls: 'qk' }, h('div', { cls: 'lg', id: 'tlg' }, lgx), btn('聊天', chat), btn('表情', emo), btn(VO.on ? '語音 開' : '語音 關', () => VO.toggle(), VO.on ? 'on' : '', { id: 'tmic' }))); e.querySelector('.tm').scrollTop = v.end && !this.res ? 0 : sc; if (v.end) this.res = true; this.time(performance.now());
+    const lgx = Date.now() - (this.lastAt || 0) < 9000 ? this.last : v.log[v.log.length - 1] || ''; e.replaceChildren(top, h('div', { cls: 'bar' }, h('i', { id: 'tbar' })), side ? h('div', { cls: 'sd' }, side) : '', h('div', { cls: 'tm' }, mid), hand || '', h('div', { cls: 'act' }, act), h('div', { cls: 'qk' }, h('div', { cls: 'lg', id: 'tlg' }, lgx), btn('聊天', chat), btn('表情', emo), btn(VO.on ? '說 開' : '說 關', () => VO.toggle(), VO.on ? 'on' : '', { id: 'tmic', 'aria-label': '說話，讓別人聽到你' }), btn(SET.hear ? '聽 開' : '聽 關', () => VO.ear(), SET.hear ? 'on' : 'r', { id: 'tear', 'aria-label': '收聽別人的語音' }))); e.querySelector('.tm').scrollTop = v.end && !this.res ? 0 : sc; if (v.end) this.res = true; this.time(performance.now());
   },
   // ================= 麻將 =================
   mj(v, g) {
@@ -1412,7 +1440,7 @@ const TB = {
       const L = LAND(), mw = L ? VW() * .6 : Math.min(VW(), 760) - 20, mh = L ? VH() - 118 : VH() - 280 - Math.ceil(g.in.length / 3) * 54, w = Math.floor(Math.min(mw, mh * 320 / 220)), c = h('canvas', { width: 320, height: 220, cls: 'pad cvb', css: `width:${w}px;height:${Math.round(w * 220 / 320)}px;touch-action:none` }), o = this.pc = { c, g: c.getContext('2d'), col: 0, w: 4, q: [], id: null }; o.word = h('div', { cls: 'word', css: 'padding:3px 16px;font-size:calc(var(--f)*1.2)' }); o.side = h('div', { cls: 'sd' }); o.act = h('div', { cls: 'act' }); o.top = h('div', { css: 'display:contents' }); o.act.dataset.a = '';
       const P_ = ev => { const r = lrect(c), [x, y] = pt(ev); return [clampN(Math.round((x - r.x) / r.w * 320), 0, 319), clampN(Math.round((y - r.y) / r.h * 220), 0, 219)]; }, fl = () => { if (o.q.length >= 2) { const d = [o.col, o.w, ...o.q]; NET.send({ t: 'ink', d }); o.q = o.q.slice(-2); o.sent = true; } };
       c.addEventListener('pointerdown', ev => { if (!this.v || !this.v.g || this.v.g.dr !== this.v.me || this.v.g.stg !== 'draw' || o.id !== null) return; ev.preventDefault(); o.id = ev.pointerId; try { c.setPointerCapture(ev.pointerId); } catch (_) { } const p = P_(ev); o.q = [...p]; this.picLine([o.col, o.w, ...p]); o.sent = false; o.at = performance.now(); }); c.addEventListener('pointermove', ev => { if (ev.pointerId !== o.id) return; const p = P_(ev), n = o.q.length; if (Math.abs(p[0] - o.q[n - 2]) + Math.abs(p[1] - o.q[n - 1]) < 2) return; this.picLine([o.col, o.w, o.q[n - 2], o.q[n - 1], ...p]); o.q.push(...p); if (performance.now() - o.at > 90 || o.q.length > 120) { o.at = performance.now(); fl(); } }); const up = ev => { if (ev.pointerId !== o.id) return; o.id = null; if (o.q.length > 2 || !o.sent) fl(); o.q = []; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-      e.className += ' two'; e.replaceChildren(o.top, h('div', { cls: 'bar' }, h('i', { id: 'tbar' })), o.side, h('div', { cls: 'tm' }, o.word, c), o.act, h('div', { cls: 'qk' }, h('div', { cls: 'lg', id: 'tlg' }), btn('聊天', chat), btn('表情', emo), btn(VO.on ? '語音 開' : '語音 關', () => VO.toggle(), VO.on ? 'on' : '', { id: 'tmic' }))); e.dataset.k = K; this.picLine(null); if (g.ic) NET.send({ t: 'inkq' });
+      e.className += ' two'; e.replaceChildren(o.top, h('div', { cls: 'bar' }, h('i', { id: 'tbar' })), o.side, h('div', { cls: 'tm' }, o.word, c), o.act, h('div', { cls: 'qk' }, h('div', { cls: 'lg', id: 'tlg' }), btn('聊天', chat), btn('表情', emo), btn(VO.on ? '說 開' : '說 關', () => VO.toggle(), VO.on ? 'on' : '', { id: 'tmic', 'aria-label': '說話，讓別人聽到你' }), btn(SET.hear ? '聽 開' : '聽 關', () => VO.ear(), SET.hear ? 'on' : 'r', { id: 'tear', 'aria-label': '收聽別人的語音' }))); e.dataset.k = K; this.picLine(null); if (g.ic) NET.send({ t: 'inkq' });
     }
     const o = this.pc; e.className = 't-pic two'; o.top.replaceChildren(top); top.style.gridArea = 'th'; $('#tlg').textContent = Date.now() - (this.lastAt || 0) < 9000 ? this.last : v.log[v.log.length - 1] || ''; o.word.textContent = g.stg === 'pick' ? (dr ? '選一個來畫' : `${nm(g.dr)}正在選題目`) : g.word ? (g.stg === 'show' ? `答案：${g.word}` : dr ? `畫：${g.word}` : `猜到了：${g.word}`) : `${g.hint || ''}${'○'.repeat(Math.max(0, g.len - (g.hint ? 1 : 0)))}　${g.len} 個字`;
     o.side.replaceChildren(h('div', { cls: 'ops' }, g.in.map((s, i) => this.sb(s, `${g.sc[i]} 分`, { bd: g.dr === s ? '畫家' : g.got[i] ? '+' + g.got[i] : undefined }))), h('div', { cls: 'msg' }, `第 ${Math.min(g.rd, g.rds)} / ${g.rds} 張`));
@@ -1431,7 +1459,7 @@ const btn = (label, on, cls, o) => h('button', { on, cls, type: 'button', ...(o 
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 const P = new Map(), T = MAP.tables.map(() => ({ ph: 0, s: [] }));
 const ME = { id: 0, x: 880, y: 700, d: 0, mv: 0, tb: -1, st: -1, chips: 0, it: 0, host: 0, on: false, name: LS.g('name', ''), look: LS.g('look', null) || [rnd(3), rnd(9), rnd(5), rnd(9), 1 + rnd(11), rnd(3)] };
-const SET = { bgm: LS.g('bgm', true), sfx: LS.g('sfx', true), far: LS.g('far', false), ori: LS.g('ori', 'auto') };
+const SET = { bgm: LS.g('bgm', true), sfx: LS.g('sfx', true), far: LS.g('far', false), hear: LS.g('hear', true), ori: LS.g('ori', 'auto') };
 const mute = new Set();
 // 橫向：手機鎖直向時，把整個畫面轉 90 度。VW、VH 是轉完之後的寬高
 let ROT = false; const VW = () => ROT ? innerHeight : innerWidth, VH = () => ROT ? innerWidth : innerHeight, LAND = () => VW() / VH() >= 1.2 && VH() < 620;
@@ -1446,7 +1474,7 @@ const yr = (t = now()) => new Date(t + 288e5).getUTCFullYear(), nyAt = y => Date
 // ---------- 音效 ----------
 const AU = {
   c: null, on() { if (!this.c) { try { this.c = new (window.AudioContext || window.webkitAudioContext)(); this.m = this.c.createGain(); this.m.gain.value = .5; this.m.connect(this.c.destination); this.b = this.c.createGain(); this.b.gain.value = 0; this.b.connect(this.m); this.vol(); setInterval(() => this.bgm(), 200); } catch (e) { } } if (this.c && this.c.state !== 'running') this.c.resume(); },
-  vol() { if (this.b) this.b.gain.setTargetAtTime(SET.bgm ? (VO.on ? .12 : .3) : 0, this.c.currentTime, .2); },
+  vol() { if (this.b) this.b.gain.setTargetAtTime(SET.bgm && !SONG.on ? (VO.on ? .12 : .3) : 0, this.c.currentTime, .2); },
   t(f, d, ty = 'square', v = .12, at = 0, to = 0, out) { if (!this.c || (!out && !SET.sfx)) return; const t = this.c.currentTime + at, o = this.c.createOscillator(), g = this.c.createGain(); o.type = ty; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(out || this.m); o.start(t); o.stop(t + d + .02); },
   n(d, v = .2, at = 0, fr = 1200) { if (!this.c || !SET.sfx) return; if (!this.nb) { this.nb = this.c.createBuffer(1, this.c.sampleRate, this.c.sampleRate); const a = this.nb.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; } const t = this.c.currentTime + at, s = this.c.createBufferSource(), g = this.c.createGain(), f = this.c.createBiquadFilter(); s.buffer = this.nb; f.type = 'lowpass'; f.frequency.setValueAtTime(fr, t); f.frequency.exponentialRampToValueAtTime(120, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(f); f.connect(g); g.connect(this.m); s.start(t, Math.random() * .4, d + .05); },
   arp(a, st = .09, ty = 'square', v = .1) { a.forEach((f, i) => f && this.t(f, st * 2.2, ty, v, i * st)); },
@@ -1459,6 +1487,7 @@ const AU = {
 };
 const SFX = { tile: () => { AU.t(900, .04, 'square', .08); AU.n(.05, .16, 0, 3000); }, card: () => AU.n(.07, .13, 0, 2600), deal: () => [0, 1, 2].forEach(i => AU.n(.06, .12, i * .08, 2600)), chip: () => AU.arp([1200, 1600], .05, 'square', .05), pass: () => AU.t(240, .1, 'triangle', .12), my: () => AU.arp([660, 880], .09, 'square', .07), chi: () => AU.arp([440, 554], .08), pon: () => AU.arp([440, 440], .08), kan: () => AU.arp([440, 554, 659], .08), hu: () => AU.arp([523, 659, 784, 1047, 784, 1047], .1), uno: () => AU.arp([784, 988, 1175], .08), pen: () => AU.arp([300, 240, 190], .1, 'sawtooth', .07), skip: () => AU.t(300, .16, 'sawtooth', .06, 0, 160), rev: () => AU.arp([500, 700, 500], .06), boom: () => { AU.n(.5, .35, 0, 900); AU.t(120, .4, 'triangle', .3, 0, 40); }, bust: () => AU.arp([330, 262, 196], .11, 'triangle', .14), pair: () => AU.arp([700, 1050], .07), boo: () => AU.t(500, .5, 'sawtooth', .07, 0, 110), safe: () => AU.arp([600, 800, 1000], .07), win: () => AU.arp([523, 659, 784, 1047, 1319], .1), lose: () => AU.arp([392, 349, 311], .14, 'triangle', .12), pop: () => AU.t(700, .06, 'square', .05), tick: () => AU.t(880, .16, 'square', .16), go: () => AU.t(1760, .8, 'square', .18), fw: () => AU.t(420, .5, 'sine', .05, 0, 1300), fb: () => AU.n(.7, .28, 0, 1100) };
 Object.assign(SFX, { night: () => AU.arp([392, 330, 262, 196], .2, 'triangle', .16), dawn: () => AU.arp([392, 523, 659, 784], .12, 'triangle', .16), vote: () => { AU.t(150, .25, 'triangle', .3, 0, 60); AU.n(.12, .2, 0, 900); }, turn: () => AU.arp([523, 659], .08, 'triangle', .1), dice: () => { for (let i = 0; i < 6; i++) AU.n(.04, .16, i * .07 + Math.random() * .03, 3400); }, open: () => { AU.n(.15, .3, 0, 1600); AU.arp([440, 330], .1); } });
+SFX.gulp = () => { for (const x of [0, .2, .4]) AU.t(330, .11, 'sine', .22, x, 150); }; SFX.munch = () => { for (const x of [0, .16, .32]) AU.n(.07, .22, x, 2200); }; SFX.burp = () => { AU.t(125, .38, 'sawtooth', .13, 0, 62); AU.t(88, .38, 'square', .06, .02, 50); };
 SFX.zimo = SFX.hu; SFX.catch = SFX.pen; SFX.draw1 = SFX.card; SFX.ghost = SFX.boo; SFX.start = SFX.deal;
 
 // ---------- 提示 ----------
@@ -1492,26 +1521,29 @@ function onMsg(m) {
   const d = JSON.parse(m), f = ON[d.t]; if (f) f(d);
 }
 const ON = {
-  no(d) { NET.want = false; const msg = { code: '派對密碼不對，跟主揪確認一下', full: '會場滿了，等等再試', ban: '你被主持人請離會場了', dup: '這個帳號在別的地方登入了，這邊先離線', auth: '登入過期了，請再登入一次' }[d.m] || '進不去'; if (NET.ws) { const w = NET.ws; NET.ws = null; w.close(); } $('#net').hidden = true; ME.on = false; $('#hud').hidden = true; $('#tbl').hidden = true; $('#join').hidden = false; $('#go').disabled = false; if (d.m === 'auth') { ACC.set(''); ACC.show(false); } joinErr(msg); },
+  no(d) { NET.want = false; const msg = { code: '派對密碼不對，跟主揪確認一下', full: '會場滿了，等等再試', ban: '你被管理員請離會場了', dup: '這個帳號在別的地方登入了，這邊先離線', auth: '登入過期了，請再登入一次' }[d.m] || '進不去'; if (NET.ws) { const w = NET.ws; NET.ws = null; w.close(); } $('#net').hidden = true; ME.on = false; $('#hud').hidden = true; $('#tbl').hidden = true; $('#join').hidden = false; $('#go').disabled = false; if (d.m === 'auth') { ACC.set(''); ACC.show(false); } joinErr(msg); },
   hi(d) {
     clk = d.now - Date.now(); P.clear(); ME.id = d.id; ME.chips = d.chips; ME.host = d.host; ME.gag = 0; for (const r of d.ps) P.set(r[0], mkP(r)); d.tb.forEach(r => ON.tb({ r })); const p = P.get(ME.id); Object.assign(ME, { x: p.x, y: p.y, d: p.d, tb: p.tb, st: p.st, it: p.it }); VO.ice = d.ice; VO.can = d.rtc;
     if (!ME.on) { ME.on = true; lines.length = 0; for (const [n, m] of d.gc) lines.push({ n, m, g: 1, at: Date.now() - 6000 }); addLog('', '拖曳畫面或按方向鍵走動，走到牌桌旁邊就能坐下。', 0, 1); awake(); }
-    NET.tries = 0; $('#net').hidden = true; $('#join').hidden = true; $('#hud').hidden = false; joinErr(''); if (ME.tb < 0) TB.close(); if (VO.on) NET.send({ t: 'mic', on: 1 }); hudCnt();
+    NET.tries = 0; $('#net').hidden = true; $('#join').hidden = true; $('#hud').hidden = false; joinErr(''); hostBtn(); VO.ui(); { const k = d.ev ? d.ev.k + d.ev.at : ''; if (k !== EVK) { EVK = k; if (d.ev) runEv(d.ev, 1); else if (UNI || TACO) EVFX.stop(); } } if (ME.tb < 0) TB.close(); if (VO.on) NET.send({ t: 'mic', on: 1 }); hudCnt();
   },
   pj(d) { const p = mkP(d.p); P.set(p.id, p); hudCnt(); }, pl(d) { P.delete(d.id); hudCnt(); },
-  pu(d) { const p = P.get(d.id); if (!p) return; for (const k of ['l', 'n', 'it', 'tb', 'st', 'mic', 'host', 'd']) if (d[k] !== undefined) p[k] = d[k]; if (d.x !== undefined) { p.x = p.tx = d.x; p.y = p.ty = d.y; p.mv = 0; } if (d.id === ME.id) { if (d.x !== undefined) { ME.x = d.x; ME.y = d.y; ME.d = d.d; ME.mv = 0; } if (d.it !== undefined) ME.it = d.it; if (d.tb !== undefined) { ME.tb = d.tb; ME.st = d.st; if (d.tb < 0) TB.close(); } } },
+  pu(d) { const p = P.get(d.id); if (!p) return; for (const k of ['l', 'n', 'it', 'bite', 'tb', 'st', 'mic', 'host', 'd']) if (d[k] !== undefined) p[k] = d[k]; if (d.x !== undefined) { p.x = p.tx = d.x; p.y = p.ty = d.y; p.mv = 0; } if (d.id === ME.id) { if (d.x !== undefined) { ME.x = d.x; ME.y = d.y; ME.d = d.d; ME.mv = 0; } if (d.it !== undefined) ME.it = d.it; if (d.tb !== undefined) { ME.tb = d.tb; ME.st = d.st; if (d.tb < 0) TB.close(); } } },
   say(d) { const p = P.get(d.id); if (mute.has(d.id)) return; if (p) { p.say = d.m; p.sayAt = performance.now(); p.sayC = null; } addLog(d.n, d.m, d.g); if (d.id !== ME.id) SFX.pop(); if (TB.v && !$('#tbl').hidden) TB.chat(d.n + '：' + d.m); },
+  sip(d) { const p = P.get(d.id), F = MAP.food[d.v]; if (!p || !F) return; const t = performance.now(); p.sipAt = t; p.sipV = d.v; p.bite = d.l; p.it = d.l ? d.v : 0; if (d.id === ME.id) ME.it = p.it; const nr = Math.hypot(p.x - ME.x, p.y - ME.y) < 200; if (nr) F[0] === '喝' ? SFX.gulp() : SFX.munch(); if (!d.l) setTimeout(() => { if (P.get(d.id) !== p) return; p.say = F[2]; p.sayAt = performance.now(); p.sayC = null; if (nr && d.v === 5) SFX.burp(); }, 750); },
   em(d) { const p = P.get(d.id); if (p) { p.em = d.e; p.emAt = performance.now(); } },
   tb(d) { const [i, ph, s] = d.r; T[i].ph = ph; T[i].s = s; ctxKey = ''; },
   tv(d) { TB.view(d); }, ink(d) { TB.onInk(d); },
   chips(d) { ME.chips = d.c; }, sys(d) { toast(d.m, 3400); }, vp(d) { VO.peers(d.l); }, rtc(d) { VO.sig(d.f, d.d); },
   fw(d) { WFW.launch(d.x, 186, 24 + (d.s % 60), d.s); if (Math.abs(d.x - cam.x) < 500 && cam.y < 420) SFX.fw(); },
-  ann(d) { const a = $('#ann'); a.replaceChildren(d.m, h('small', {}, '主持人 ' + d.n)); a.hidden = false; SFX.win(); clearTimeout(ON.at); ON.at = setTimeout(() => { a.hidden = true; }, 8000); addLog('主持人', d.m, 1); BANNER = d.m; BANAT = Date.now(); },
-  cd(d) { CDT = d.at; }, ny() { }, host() { ME.host = 1; toast('主持人模式開啟'); if ($('#menu')) menuHost(); }, gag(d) { ME.gag = d.on; toast(d.on ? '主持人暫時關閉了你的發言和麥克風' : '你可以重新發言了'); if (d.on && VO.on) VO.toggle(); },
+  ann(d) { bann(d.m, d.n); },
+  cd(d) { CDT = d.at; }, ny() { }, host() { ME.host = 1; hostBtn(); toast('管理員模式開啟'); if ($('#menu')) menuHost(); }, ev(d) { if (d.m) bann(d.m, d.n); EVK = d.k === 'stop' ? '' : EVENTS.some(x => x.k === d.k && x.hold) ? d.k + d.at : EVK; runEv(d); }, gag(d) { ME.gag = d.on; toast(d.on ? '管理員暫時關閉了你的發言和麥克風' : '你可以重新發言了'); if (d.on && VO.on) VO.toggle(); },
   lb(d) { const e = $('#lbl'); if (e) e.replaceChildren(...d.l.map((r, i) => h('div', { cls: 'lb' + (r[2] === ME.id ? ' me' : '') }, h('span', {}, String(i + 1)), h('span', {}, r[0]), h('span', {}, String(r[1]))))); },
   rpw(d) { pop('rpw', 'c', '密碼重設好了', [h('p', {}, `把這組臨時密碼私下給「${d.n}」：`), h('div', { cls: 'word', css: 'text-align:center;user-select:text;-webkit-user-select:text' }, d.pw), h('p', { cls: 'sm' }, '請他登入後到選單改成自己的密碼。這組密碼只會顯示這一次。')]); },
   pg(d) { clk += (d.now - Date.now() - clk) * .3; }
 };
+let EVK = ''; // 重新連線時，同一個活動不重放
+function bann(m, n) { const a = $('#ann'); a.replaceChildren(m, h('small', {}, '管理員 ' + n)); a.hidden = false; SFX.win(); clearTimeout(bann.t); bann.t = setTimeout(() => { a.hidden = true; }, 8000); addLog('管理員', m, 1); BANNER = m; BANAT = Date.now(); }
 const hudCnt = () => { $('#cnt').textContent = `${P.size} 人`; };
 
 // ---------- 語音：瀏覽器之間直接連線，伺服器只負責牽線 ----------
@@ -1520,10 +1552,11 @@ const VO = {
   async toggle() {
     AU.on(); if (!this.can) return toast('試玩版沒有其他真人，語音要等上線後才能用', 3600);
     if (this.on) { this.on = false; this.tr && this.tr.stop(); this.tr = this.st = null; for (const p of this.m.values()) if (p.tx) p.tx.replaceTrack(null).catch(() => { }); NET.send({ t: 'mic', on: 0 }); }
-    else { if (ME.gag) return toast('主持人暫時關閉了你的麥克風'); if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast('這個瀏覽器不能用麥克風，請改用 Safari 或 Chrome 開啟', 4200); try { this.st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { return toast(e && e.name === 'NotFoundError' ? '找不到麥克風' : '沒有麥克風權限，請到瀏覽器設定允許後再試', 4200); } this.tr = this.st.getAudioTracks()[0]; this.on = true; this.me = this.an(this.st); for (const p of this.m.values()) if (p.tx) p.tx.replaceTrack(this.tr).catch(() => { }); NET.send({ t: 'mic', on: 1 }); toast('麥克風開了，附近和同桌的人聽得到你'); }
+    else { if (ME.gag) return toast('管理員暫時關閉了你的麥克風'); if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast('這個瀏覽器不能用麥克風，請改用 Safari 或 Chrome 開啟', 4200); try { this.st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) { return toast(e && e.name === 'NotFoundError' ? '找不到麥克風' : '沒有麥克風權限，請到瀏覽器設定允許後再試', 4200); } this.tr = this.st.getAudioTracks()[0]; this.on = true; this.me = this.an(this.st); for (const p of this.m.values()) if (p.tx) p.tx.replaceTrack(this.tr).catch(() => { }); NET.send({ t: 'mic', on: 1 }); toast('麥克風開了，附近和同桌的人聽得到你'); }
     this.ui(); AU.vol();
   },
-  ui() { const b = $('#mic'); b.textContent = this.on ? '語音 開' : '語音 關'; b.className = this.on ? 'on' : ''; const c = $('#tmic'); if (c) { c.textContent = b.textContent; c.className = b.className; } },
+  ui() { const on = this.on, f = (e, a, b, v, c) => { if (e) { e.textContent = `${a} ${v ? '開' : '關'}`; e.className = v ? 'on' : c; e.setAttribute('aria-label', `${b}，現在${v ? '開' : '關'}`); } }; f($('#mic'), '說話', '說話，讓別人聽到你', on, ''); f($('#tmic'), '說', '說話，讓別人聽到你', on, ''); f($('#ear'), '收聽', '收聽別人的語音', SET.hear, 'r'); f($('#tear'), '聽', '收聽別人的語音', SET.hear, 'r'); },
+  ear() { AU.on(); SET.hear = !SET.hear; LS.s('hear', SET.hear); this.ui(); this.tick(); toast(SET.hear ? '可以聽到別人說話了' : '別人的語音都關掉了，文字聊天還看得到'); },
   an(st) { try { const s = AU.c.createMediaStreamSource(st), a = AU.c.createAnalyser(); a.fftSize = 512; s.connect(a); return { s, a, b: new Uint8Array(256) }; } catch (e) { return null; } },
   lev(x) { if (!x) return 0; x.a.getByteTimeDomainData(x.b); let m = 0; for (let i = 0; i < 256; i += 2) m = Math.max(m, Math.abs(x.b[i] - 128)); return m; },
   f: new Map(),
@@ -1546,7 +1579,7 @@ const VO = {
   close(id) { const p = this.m.get(id); if (!p) return; this.m.delete(id); try { p.g && p.g.disconnect(); p.an && p.an.s.disconnect(); if (p.el) p.el.srcObject = null; p.pc.close(); } catch (e) { } const q = P.get(id); if (q) q.lv = 0; },
   reset() { for (const id of [...this.m.keys()]) this.close(id); },
   tick() { // 距離越近越大聲
-    for (const [id, p] of this.m) { const q = P.get(id); if (!q) continue; let v = 0; if (q.mic && !mute.has(id)) { const f = this.f.get(id); v = f === 2 ? 1 : f ? clampN(1.15 - Math.hypot(q.x - ME.x, q.y - ME.y) / 190, 0, 1) * (ME.tb >= 0 ? .45 : 1) : 0; } if (p.g) p.g.gain.setTargetAtTime(v * 1.6, AU.c.currentTime, .1); else if (p.el) p.el.volume = v; q.lv = v > 0 ? this.lev(p.an) : 0; }
+    for (const [id, p] of this.m) { const q = P.get(id); if (!q) continue; let v = 0; if (q.mic && !mute.has(id)) { const f = this.f.get(id); v = f === 2 ? 1 : f ? clampN(1.15 - Math.hypot(q.x - ME.x, q.y - ME.y) / 190, 0, 1) * (ME.tb >= 0 ? .45 : 1) : 0; } const w = SET.hear ? v : 0; if (p.g) p.g.gain.setTargetAtTime(w * 1.6, AU.c.currentTime, w ? .1 : .02); else if (p.el) { p.el.volume = w; p.el.muted = !w; } q.lv = v > 0 ? this.lev(p.an) : 0; }
     const s = this.on && this.me ? this.lev(this.me) : 0; const mp = P.get(ME.id); if (mp) mp.lv = s; $('#mic').classList.toggle('sp', s > 10);
   }
 };
@@ -1615,7 +1648,7 @@ const seatPos = (tb, s) => { const t = MAP.tables[tb], o = MAP.SEATS[t.sh][s]; r
 function frame(t) {
   requestAnimationFrame(frame); const dt = Math.min(.06, (t - lastT) / 1000 || 0); lastT = t; if (!MC) return; const hid = !$('#tbl').hidden && !TB.min;
   moveMe(dt); netMove(t); countdown(); WFW.step(dt); if (t > ambN) { ambN = t + (SCR[2] ? 500 : 2600) + rnd(SCR[2] ? 900 : 4000); if (cam.y < 560) WFW.launch(120 + rnd(MAP.W - 240), 186, 22 + rnd(60)); }
-  if (t < fxEnd) { fx.style.display = 'block'; if (t > fxNext) { fxNext = t + 120 + rnd(320) + (fxEnd - t < 40000 ? 500 : 0); SFW.launch(rnd(fx.width), fx.height * (.55 + Math.random() * .3), fx.height * (.06 + Math.random() * .34)); if (Math.random() < .3) SFW.launch(rnd(fx.width), fx.height * .7, fx.height * (.06 + Math.random() * .4)); } } if (fx.style.display === 'block') { SFW.step(dt); fg.clearRect(0, 0, fx.width, fx.height); fg.globalAlpha = .42 * clampN((fxEnd - t) / 4000, 0, 1); fg.fillStyle = '#17123c'; fg.fillRect(0, 0, fx.width, fx.height); fg.globalAlpha = 1; SFW.draw(fg, 0, 0); if (t > fxEnd && !SFW.p.length && !SFW.r.length) fx.style.display = 'none'; }
+  if (t < fxEnd) { fx.style.display = 'block'; if (t > fxNext) { fxNext = t + 120 + rnd(320) + (fxEnd - t < 40000 ? 500 : 0); SFW.launch(rnd(fx.width), fx.height * (.55 + Math.random() * .3), fx.height * (.06 + Math.random() * .34)); if (Math.random() < .3) SFW.launch(rnd(fx.width), fx.height * .7, fx.height * (.06 + Math.random() * .4)); } } if (fx.style.display === 'block') { SFW.step(dt); fg.clearRect(0, 0, fx.width, fx.height); fg.globalAlpha = .42 * clampN((fxEnd - t) / 4000, 0, 1); fg.fillStyle = '#17123c'; fg.fillRect(0, 0, fx.width, fx.height); fg.globalAlpha = 1; SFW.draw(fg, 0, 0); if (RAIN.length) rain(dt, t); if (t > fxEnd && !RAIN.length && !SFW.p.length && !SFW.r.length) fx.style.display = 'none'; }
   TB.time(t); if (hid) return;
   const me = P.get(ME.id); if (me && ME.on) { me.x = ME.x; me.y = ME.y; me.d = ME.d; me.mv = ME.mv; } for (const p of P.values()) if (p !== me) { const dx = p.tx - p.x, dy = p.ty - p.y, D = Math.hypot(dx, dy); if (D > .5) { const s = Math.min(D, Math.max(112, D * 6.5) * dt); p.x += dx / D * s; p.y += dy / D * s; p.wk = t; } }
   const W = lo.width, H = lo.height; if (ME.on) { cam.x = ME.x; cam.y = ME.y - 14; } else { cam.x = 880 + Math.sin(t / 7000) * 150; cam.y = 560 + Math.sin(t / 11000) * 90; }
@@ -1625,7 +1658,7 @@ function frame(t) {
   const ppl = []; for (const p of P.values()) { if (p.tb >= 0 && p.tb < T.length) { const [x, y, d] = seatPos(p.tb, p.st); p.x = p.tx = x; p.y = p.ty = y; p.d = d; } if (!vis(p.x - 60, p.y - 90, 120, 110)) continue; const w = p === me ? p.mv : (p.wk > t - 90), f = w ? [1, 0, 2, 0][(t / 125 | 0) % 4] : 0, sit = p.tb >= 0; const o = { c: avatar(p.l, p.d, f), x: Math.round(p.x) - 15, y: Math.round(p.y) - 38 + (sit ? -2 : 0), b: p.y + .5, p, sit, f }; L.push(o); ppl.push(o); }
   T.forEach((q, i) => q.s.forEach((e, s) => { if (Array.isArray(e)) { const [x, y, d] = seatPos(i, s); if (vis(x - 40, y - 60, 80, 80)) L.push({ c: avatar(e[1] || [0, 0, 0, 0, 0, 0], d, 0), x: x - 15, y: y - 40, b: y + .5 }); } }));
   L.sort((a, b) => a.b - b.b); lg.globalAlpha = .22; lg.fillStyle = '#1a1030'; for (const o of ppl) if (!o.sit) { const x = o.x + 7 - ox, y = o.y + 36 - oy; lg.fillRect(x, y, 16, 3); lg.fillRect(x + 2, y - 1, 12, 5); } lg.globalAlpha = 1;
-  for (const o of L) { lg.drawImage(o.c, o.x - ox, o.y - oy); const p = o.p; if (p && p.it && !o.sit) held(p, o, ox, oy, t); if (o.c.width === 300) screenDraw(ox, oy, t); if (o.tb !== undefined && MAP.tables[o.tb].g === 'ww') flame(MAP.tables[o.tb].x - ox, MAP.tables[o.tb].y - oy, t); }
+  for (const o of L) { lg.drawImage(o.c, o.x - ox, o.y - oy); const p = o.p; if (p && !o.sit && (p.it || t - p.sipAt < 700)) held(p, o, ox, oy, t); if (o.c.width === 300) screenDraw(ox, oy, t); if (o.tb !== undefined && MAP.tables[o.tb].g === 'ww') flame(MAP.tables[o.tb].x - ox, MAP.tables[o.tb].y - oy, t); }
   lights(ox, oy, W, H, t); lg.globalCompositeOperation = 'lighter'; for (const [x, y, r] of PR.glow) if (vis(x - r, y - r, r * 2, r * 2)) lg.drawImage(glowI(r), x - r - ox, y - r - oy); lg.globalCompositeOperation = 'source-over';
   cx.imageSmoothingEnabled = false; cx.drawImage(lo, 0, 0, W * SZ, H * SZ);
   // 名字、泡泡、牌桌標示
@@ -1638,7 +1671,11 @@ function frame(t) {
   if (t - ctxAt > 140) { ctxAt = t; context(); }
 }
 const hxC = (o, X) => X(o.p.x);
-function held(p, o, ox, oy, t) { const v = p.it, side = p.d === 2 ? -1 : 1, x = Math.round(p.x) - ox + side * (p.d === 1 ? -8 : 8), y = o.y + 30 - oy + (o.f ? -1 : 0); if (v === 6) lg.drawImage(balloon(), x - 8 + side * 3, y - 34 + Math.round(Math.sin(t / 500 + p.id) * 1.5)); else { const c = itemImg(v); lg.drawImage(c, x - 5, y - 6); if (v === 2) for (let i = 0; i < 9; i++) { const a = Math.random() * 6.3, r = Math.random() * 7; lg.fillStyle = ['#fff', '#ffe07a', '#ffb040'][i % 3]; lg.fillRect(x + Math.cos(a) * r | 0, y - 3 + Math.sin(a) * r | 0, 1, 1); } } }
+function held(p, o, ox, oy, t) {
+  const q = t - p.sipAt; if (q < 700) { // 舉到嘴邊吃喝
+    const s = p.d === 2 ? -1 : p.d === 3 ? 1 : 0, x = Math.round(p.x) - ox + (s ? s * 8 : 2), y = o.y - oy + 26 + (q % 240 < 120 ? 0 : -1); if (p.d !== 1) lg.drawImage(itemImg(p.sipV), x - 5, y - 6); const dr = MAP.food[p.sipV][0] === '喝';
+    for (let i = 0; i < 5; i++) { const a = (q / 700 + i * .2) % 1; lg.fillStyle = dr ? '#fff' : '#ffd890'; lg.fillRect(Math.round(x + Math.sin(i * 7) * 7), Math.round(dr ? y - 6 - a * 12 : y + 2 + a * 9), 1, 1); } return; }
+  if (!p.it) return; const v = p.it, side = p.d === 2 ? -1 : 1, x = Math.round(p.x) - ox + side * (p.d === 1 ? -8 : 8), y = o.y + 30 - oy + (o.f ? -1 : 0); if (v === 6) lg.drawImage(balloon(), x - 8 + side * 3, y - 34 + Math.round(Math.sin(t / 500 + p.id) * 1.5)); else { const c = itemImg(v); lg.drawImage(c, x - 5, y - 6); if (v === 2) for (let i = 0; i < 9; i++) { const a = Math.random() * 6.3, r = Math.random() * 7; lg.fillStyle = ['#fff', '#ffe07a', '#ffb040'][i % 3]; lg.fillRect(x + Math.cos(a) * r | 0, y - 3 + Math.sin(a) * r | 0, 1, 1); } } }
 function lights(ox, oy, W, H, t) { const cs = ['#ffe07a', '#ff9ab4', '#8fe0ff', '#a8f0a0']; const line = (x0, y0, x1, y1, n, sag) => { if (Math.max(x0, x1) < ox || Math.min(x0, x1) > ox + W || y0 - 10 > oy + H || y0 + sag < oy) return; for (let i = 0; i <= n * 6; i++) { const k = i / (n * 6), x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k + Math.sin(k * Math.PI) * sag; lg.fillStyle = OL; lg.fillRect(x - ox | 0, y - oy | 0, 2, 1); if (i % 6 === 3) { const j = (i / 6 | 0), on = ((t / 420 | 0) + j) % 4 !== 0; lg.fillStyle = OL; lg.fillRect((x - ox | 0) - 1, (y - oy | 0) + 1, 4, 5); lg.fillStyle = on ? cs[j % 4] : '#8a7aa0'; lg.fillRect(x - ox | 0, (y - oy | 0) + 2, 2, 3); } } };
   line(666, 508, 866, 500, 12, 20); line(894, 500, 1094, 508, 12, 20); line(666, 728, 880, 716, 13, 22); line(880, 716, 1094, 728, 13, 22); line(400, 334, 640, 334, 14, 16); line(1120, 334, 1360, 334, 14, 16); line(200, 170, 440, 176, 13, 14); line(1330, 176, 1560, 170, 13, 14); }
 function flame(x, y, t) { const F = [['#ff7a4a', 9, 24], ['#ffb040', 6.5, 17], ['#fff0a0', 3.5, 9]]; F.forEach(([c, w, hh], k) => { lg.fillStyle = c; for (let j = 0; j < hh; j++) { const q = j / hh, r = w * Math.sin(Math.PI * Math.min(1, .28 + q * .72)) * (1 - q * .35), o = Math.sin(t / 110 + j * .45 + k) * q * 2.6; lg.fillRect(Math.round(x - r + o), Math.round(y + 3 - j), Math.max(1, Math.round(r * 2)), 1); } }); for (let i = 0; i < 4; i++) { const q = (t / 1300 + i * .27) % 1; lg.fillStyle = q < .6 ? '#ffb040' : '#ff7a4a'; lg.fillRect(Math.round(x + Math.sin(i * 9 + q * 5) * 9), Math.round(y - 14 - q * 26), 1, 1); } }
@@ -1659,6 +1696,7 @@ function context() {
     if (bi) { k = 'i' + bi.k + bi.v + (ME.it === bi.v); near = () => { if (bi.k === 'fw') NET.send({ t: 'fw', v: bi.v }); else { NET.send({ t: 'item', v: bi.v }); SFX.pop(); } }; L = [btn(bi.k === 'item' && ME.it === bi.v ? '放回去' : bi.n, near, 'g')]; }
     else if (bt) { const q = T[bt.i], hu = q.s.filter(x => typeof x === 'number' && x > 0).length, bots = q.s.filter(Array.isArray).length, fr = q.s.filter(x => !x).length; k = 't' + bt.i + '_' + hu + bots + fr + q.ph; near = () => { AU.on(); NET.send({ t: 'sit', i: bt.i }); }; const canSit = fr > 0 || (q.ph === 1 && bots); L = [canSit ? btn(`坐下玩${G[bt.g].name}`, near, 'g') : null, q.ph ? btn('觀戰', () => { TB.wt = bt.i; NET.send({ t: 'watch', i: bt.i }); }) : null]; if (!canSit) near = null; }
   }
+  if (ME.tb < 0 && MAP.food[ME.it]) { const F = MAP.food[ME.it], mp = P.get(ME.id), l = mp && mp.bite || 4, sip = () => NET.send({ t: 'sip' }); k += 'f' + ME.it + l; L.unshift(btn(`${F[0]}${F[1]}・剩 ${l} 口`, sip, 'on')); if (!near) near = sip; }
   if (k !== ctxKey) { ctxKey = k; $('#ctx').replaceChildren(...L.filter(Boolean)); }
 }
 
@@ -1684,21 +1722,65 @@ function lookUI(cvs, ops, l, cb) {
   ops.replaceChildren(...[1, 2, 4, 5, 3, 0].map(i => { const nm = h('span', {}), up = () => { nm.textContent = i === 1 ? HAIRS[l[1]] : i === 4 ? HATS[l[4]] : i === 5 ? OUTF[l[5]] : `${N[i][0]} ${l[i] + 1}`; }; up(); const st = d => () => { l[i] = (l[i] + d + N[i][1]) % N[i][1]; up(); dr(); cb && cb(); }; return h('div', { cls: 'op' }, btn('◀', st(-1), '', { 'aria-label': N[i][0] + '上一個' }), nm, btn('▶', st(1), '', { 'aria-label': N[i][0] + '下一個' })); })); dr();
 }
 function dressUI() { const c = h('canvas', { width: 56, height: 75 }), o = h('div'), n = h('input', { maxlength: 8, value: ME.name, 'aria-label': '名字' }), l = ME.look.slice(); pop('dress', 'c', '換造型', h('div', { cls: 'sc' }, h('div', { cls: 'look' }, c, o), NET.solo ? n : null, btn('就這樣', () => { ME.look = l; if (NET.solo) ME.name = n.value.trim().slice(0, 8) || ME.name; LS.s('look', l); LS.s('name', ME.name); NET.send({ t: 'look', l, n: ME.name }); closePop(); }, 'g'))); lookUI(c, o, l); }
-function menuHost() { const e = $('#mh'); if (!e) return; if (!ME.host) { const i = h('input', { type: 'text', autocomplete: 'off', maxlength: 60, placeholder: '主持人密碼', 'aria-label': '主持人密碼' }); e.replaceChildren(h('div', { cls: 'row' }, i, btn('開啟', () => NET.send({ t: 'host', k: i.value }), ''))); return; } const a = h('input', { maxlength: 60, placeholder: '全場公告', 'aria-label': '全場公告' }); e.replaceChildren(h('p', { cls: 'sm' }, '點場上的人可以禁言或請他離開。'), h('div', { cls: 'row' }, a, btn('公告', () => { NET.send({ t: 'ann', m: a.value }); a.value = ''; }, 'g')), (() => { const i = h('input', { maxlength: 8, placeholder: '忘記密碼的人的名字', 'aria-label': '要重設密碼的名字' }); return h('div', { cls: 'row' }, i, btn('重設密碼', () => { if (i.value.trim()) NET.send({ t: 'rpw', n: i.value }); })); })(), btn('倒數彩排 10 秒', () => { NET.send({ t: 'test' }); closePop(); }, 'b')); }
+function menuHost() { const e = $('#mh'); if (!e) return; if (ME.host) return e.replaceChildren(btn('打開管理面板', hostUI, 'b')); const i = h('input', { type: 'text', autocomplete: 'off', maxlength: 60, placeholder: '管理員密碼', 'aria-label': '管理員密碼' }); e.replaceChildren(h('div', { cls: 'row' }, i, btn('開啟', () => NET.send({ t: 'host', k: i.value }), ''))); }
+const hostBtn = () => { $('#bH').hidden = !ME.host; };
+function hostUI() {
+  const a = h('input', { maxlength: 60, placeholder: '要跟全場說什麼', 'aria-label': '全服公告', enterkeyhint: 'send' }), say = () => { if (!a.value.trim()) return a.focus(); NET.send({ t: 'ann', m: a.value }); a.value = ''; toast('公告送出了'); }; a.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); say(); } });
+  const i = h('input', { maxlength: 8, placeholder: '忘記密碼的人的名字', 'aria-label': '要重設密碼的名字' });
+  pop('hostp', 'c', '管理面板', h('div', { cls: 'sc' }, h('p', {}, '全服公告'), h('div', { cls: 'row' }, a, btn('公告', say, 'g')), h('p', { cls: 'sm' }, '每個人都會看到，廣場大螢幕也會跑 30 秒。'),
+    h('p', {}, '放活動'), h('div', { cls: 'wrap' }, EVENTS.map(e => btn(e.n, () => { NET.send({ t: 'ev', k: e.k }); closePop(); }, 'g')), btn('倒數彩排 10 秒', () => { NET.send({ t: 'test' }); closePop(); }, 'b'), btn('停止活動', () => { NET.send({ t: 'ev', k: 'stop' }); closePop(); }, 'r')), h('p', { cls: 'sm' }, '塔可雨和興附起來會放歌，興附的運動服會穿到你按「停止活動」。'),
+    h('p', {}, '幫忙重設密碼'), h('div', { cls: 'row' }, i, btn('重設', () => { if (i.value.trim()) NET.send({ t: 'rpw', n: i.value }); })), h('p', { cls: 'sm' }, '點場上的人，可以禁言或請他離開。')), { toggle: 1 });
+}
+// 活動的畫面效果，代號對應 map.js 的 EVENTS
+const EVFX = {
+  show() { fxEnd = performance.now() + 15000; fxNext = 0; },
+  red() { pour(redImg(), 46, 0); SFX.win(); },
+  taco(d) { TACO = Math.max(0, 100000 - (now() - d.at)); if (!TACO) return; TACO += performance.now(); pour(tacoImg(), 26, 1); },
+  xf() { UNI = true; if (TB.v) TB.draw(); },
+  stop() { TACO = 0; if (UNI) { UNI = false; if (TB.v) TB.draw(); } SONG.close(); toast('活動結束'); }
+};
+function runEv(d, late) { const e = EVENTS.find(x => x.k === d.k); if (e && e.hold) { TACO = 0; UNI = false; SONG.close(); } const f = EVFX[d.k]; if (f) f(d, late); if (e && e.yt) SONG.play(e, d.at); }
+// 從天上掉東西
+const RAIN = []; let TACO = 0;
+function pour(c, n, loop) { RAIN.length = 0; for (let i = 0; i < n; i++) RAIN.push({ x: Math.random(), y: -.1 - Math.random() * 1.1, v: .24 + Math.random() * .22, w: Math.random() * 6.3, c, loop }); fx.style.display = 'block'; }
+function rain(dt, t) { for (const r of RAIN) { r.y += r.v * dt; if (r.loop && r.y > 1.05 && t < TACO) { r.y = -.12; r.x = Math.random(); } fg.drawImage(r.c, (r.x + Math.sin(t / 500 + r.w) * .02) * fx.width - r.c.width / 2 | 0, r.y * fx.height | 0); } for (let i = RAIN.length; i--;) if (RAIN[i].y > 1.1 || RAIN[i].loop && !TACO) RAIN.splice(i, 1); }
+// 活動歌曲：用 YouTube 官方播放器，大家同時開始，晚進來的人從中間接上
+const SONG = {
+  id: 0, p: null, on: false,
+  api() { return this.rdy || (this.rdy = new Promise((ok, no) => { window.onYouTubeIframeAPIReady = () => ok(); const s = h('script', { src: 'https://www.youtube.com/iframe_api' }); s.onerror = () => { this.rdy = null; no(); }; document.head.append(s); })); },
+  async play(e, at) {
+    this.close(); if (NET.solo) return; const id = ++this.id, st = h('p', { cls: 'sm' }, '準備播放…'), box = h('div', { id: 'song', role: 'region', 'aria-label': '活動歌曲' }, h('div', { cls: 'row' }, h('b', {}, '♪ ' + e.n), btn('✕', () => { this.close(); toast('歌關掉了，活動還在繼續'); }, '', { 'aria-label': '關掉這首歌' })), h('div', { cls: 'yt' }, h('div', { id: 'ytp' })), st); $('#songs').replaceChildren(box);
+    { const bar = box.firstChild; let g = null; bar.addEventListener('pointerdown', v => { if (v.target.tagName === 'BUTTON') return; const [x, y] = pt(v); g = [x - box.offsetLeft, y - box.offsetTop]; bar.setPointerCapture(v.pointerId); }); bar.addEventListener('pointermove', v => { if (!g) return; const [x, y] = pt(v); box.style.left = clampN(x - g[0], 0, VW() - box.offsetWidth) + 'px'; box.style.top = clampN(y - g[1], 0, VH() - box.offsetHeight) + 'px'; box.style.right = 'auto'; }); const u = () => { g = null; }; bar.addEventListener('pointerup', u); bar.addEventListener('pointercancel', u); }
+    try { await this.api(); } catch (x) { if (id === this.id) st.textContent = '歌曲載入失敗'; return; } if (id !== this.id) return;
+    const say = m => { if (id === this.id) st.textContent = m; }, el = () => Math.max(0, (now() - at) / 1000);
+    this.p = new YT.Player('ytp', { width: 200, height: 200, videoId: e.yt, playerVars: { autoplay: 1, playsinline: 1, controls: 1, rel: 0, start: Math.floor(el()) }, events: {
+      onReady: v => { if (id !== this.id) return; const p = v.target, D = p.getDuration(); if (D && el() > D - 2) return this.close(); p.setVolume(60); p.playVideo(); setTimeout(() => { if (id === this.id && !this.on) say('點影片的播放鍵，就能一起聽'); }, 2500); },
+      onStateChange: v => { if (id !== this.id) return; const s = v.data; if (s === 1) { if (!this.on && el() > 3 && Math.abs(v.target.getCurrentTime() - el()) > 3) v.target.seekTo(el(), true); this.on = true; say('按住標題可以拖開'); if (e.k === 'taco') TACO = performance.now() + Math.max(0, v.target.getDuration() - v.target.getCurrentTime()) * 1000; } else if (s === 2) this.on = false; else if (s === 0) { this.close(); } AU.vol(); },
+      onError: () => say('這首歌現在不能播放')
+    } });
+  },
+  close() { this.id++; if (this.p) { try { this.p.destroy(); } catch (e) { } this.p = null; } this.on = false; $('#songs').replaceChildren(); AU.vol(); }
+};
 function menu() {
   const tg = (k, on, off) => { const b = btn(SET[k] ? on : off, () => { SET[k] = !SET[k]; LS.s(k, SET[k]); b.textContent = SET[k] ? on : off; b.className = SET[k] ? 'on' : ''; if (k === 'far') resize(); else { AU.on(); AU.vol(); } }, SET[k] ? 'on' : ''); return b; };
-  const e = pop('menu', 'c', '選單', h('div', { cls: 'sc' }, h('p', {}, `${ME.name}　籌碼 ${ME.chips}`), NET.solo ? null : h('div', { cls: 'wrap' }, btn('改密碼', () => ACC.pwUI()), btn('登出', () => pop('lop', 'c', '要登出嗎？', [h('p', {}, ME.tb >= 0 ? '你還在牌桌上，離開後由電腦替你打完。' : '籌碼和造型都存好了，下次登入還在。'), h('div', { cls: 'row' }, btn('留下來', closePop, 'g'), btn('登出', () => ACC.out(), 'r'))]), 'r')), h('div', { cls: 'wrap' }, btn('換造型', dressUI, 'g'), btn('籌碼排行', board, 'g'), btn('怎麼玩', help), innerWidth > innerHeight ? null : btn(SET.ori === 'land' ? '改成直向' : '改成橫向', () => setOri(SET.ori === 'land' ? 'auto' : 'land'), 'b')), h('div', { cls: 'wrap' }, tg('bgm', '音樂 開', '音樂 關'), tg('sfx', '音效 開', '音效 關'), tg('far', '鏡頭 遠', '鏡頭 近')), h('p', { cls: 'sm' }, NET.solo ? '試玩版：其他人都是電腦。按下面的按鈕可以先看倒數效果。' : '主持人工具'), NET.solo ? btn('看倒數 10 秒', () => { CDT = now() + 10900; closePop(); }, 'b') : h('div', { id: 'mh', css: 'display:flex;flex-direction:column;gap:8px' }), h('p', { cls: 'sm' }, '籌碼只是計分，沒有任何金錢價值。字型：俐方體11號（SIL OFL）。')), { toggle: 1 }); if (e) menuHost();
+  const e = pop('menu', 'c', '選單', h('div', { cls: 'sc' }, h('p', {}, `${ME.name}　籌碼 ${ME.chips}`), NET.solo ? null : h('div', { cls: 'wrap' }, btn('改密碼', () => ACC.pwUI()), btn('登出', () => pop('lop', 'c', '要登出嗎？', [h('p', {}, ME.tb >= 0 ? '你還在牌桌上，離開後由電腦替你打完。' : '籌碼和造型都存好了，下次登入還在。'), h('div', { cls: 'row' }, btn('留下來', closePop, 'g'), btn('登出', () => ACC.out(), 'r'))]), 'r')), h('div', { cls: 'wrap' }, btn('換造型', dressUI, 'g'), btn('籌碼排行', board, 'g'), btn('怎麼玩', help), innerWidth > innerHeight ? null : btn(SET.ori === 'land' ? '改成直向' : '改成橫向', () => setOri(SET.ori === 'land' ? 'auto' : 'land'), 'b')), h('div', { cls: 'wrap' }, tg('bgm', '音樂 開', '音樂 關'), tg('sfx', '音效 開', '音效 關'), tg('far', '鏡頭 遠', '鏡頭 近')), h('p', { cls: 'sm' }, NET.solo ? '試玩版：其他人都是電腦。按下面的按鈕可以先看倒數效果。' : '管理員'), NET.solo ? btn('看倒數 10 秒', () => { CDT = now() + 10900; closePop(); }, 'b') : h('div', { id: 'mh', css: 'display:flex;flex-direction:column;gap:8px' }), h('p', { cls: 'sm' }, '籌碼只是計分，沒有任何金錢價值。字型：俐方體11號（SIL OFL）。')), { toggle: 1 }); if (e) menuHost();
 }
 function board() { pop('lbp', 'c', '籌碼排行', h('div', { cls: 'sc', id: 'lbl' }, '讀取中…')); NET.send({ t: 'lb' }); }
-function help() { pop('help', 'c', '怎麼玩', h('div', { cls: 'sc' }, ['手機拖曳畫面走動，電腦用方向鍵或 WASD。', '走到牌桌旁邊按「坐下」。人不夠會自動補電腦，也可以接手正在打的電腦座位。', '語音打開後，附近的人聽得到你，走遠就聽不到。牌局一開始，這桌就變成一個房間，只聽得到同桌的人，外面也聽不到你們。', '狼人殺晚上只有狼人聽得到彼此，白天只聽得到輪到發言的人。觀戰的人只能聽，不能插話。', '站在河岸的悄悄話地毯上，只有同一塊地毯的人聽得到。', '點一下別人可以把他靜音。', '河岸可以放煙火，小超商和攤車可以拿東西在手上。', '午夜 12 點全場一起倒數，正在打牌也看得到。'].map(x => h('p', {}, x)))); }
+function help() { pop('help', 'c', '怎麼玩', h('div', { cls: 'sc' }, ['手機拖曳畫面走動，電腦用方向鍵或 WASD。', '走到牌桌旁邊按「坐下」。人不夠會自動補電腦，也可以接手正在打的電腦座位。', '說話打開後，附近的人聽得到你，走遠就聽不到。牌局一開始，這桌就變成一個房間，只聽得到同桌的人，外面也聽不到你們。', '狼人殺晚上只有狼人聽得到彼此，白天只聽得到輪到發言的人。觀戰的人只能聽，不能插話。', '站在河岸的悄悄話地毯上，只有同一塊地毯的人聽得到。', '「說話」是開自己的麥克風，「收聽」是要不要聽到別人。兩個分開，可以只聽不說。', '點一下別人可以只把他靜音。', '按「傳送」可以直接到想去的區域。', '河岸可以放煙火，小超商和攤車可以拿東西在手上，飲料可以喝、點心可以吃。', '午夜 12 點全場一起倒數，正在打牌也看得到。'].map(x => h('p', {}, x)))); }
+// 傳送到指定位置，站不進去就往外找最近的空地
+function warp(x, y) { if (ME.tb >= 0) { toast('先離開牌桌才能傳送'); return false; } y = Math.max(210, y); for (let q = 0; q < 400; q++) { const a = q * .7, d = q * .5, X = clampN(x + Math.cos(a) * d, 20, MAP.W - 20), Y = clampN(y + Math.sin(a) * d, 200, MAP.H - 16); if (!MAP.blocked(X, Y)) { ME.x = X; ME.y = Y; ME.d = 0; sentStop = false; sendAt = 0; SFX.pop(); return true; } } return false; }
+function warpUI() {
+  const n = MAP.warps.map(() => 0); for (const p of P.values()) { let b = 0, bd = 1e9; MAP.warps.forEach((w, i) => { const d = Math.hypot(w[1] - p.x, w[2] - p.y); if (MAP.zoneOf(p.x, p.y) === MAP.zoneOf(w[1], w[2])) { b = i; bd = -1; } else if (bd >= 0 && d < bd) { b = i; bd = d; } }); n[b]++; }
+  pop('warpp', 'c', '傳送', h('div', { cls: 'sc' }, h('div', { cls: 'wps' }, MAP.warps.map((w, i) => h('button', { type: 'button', on: () => { if (warp(w[1] + rnd(61) - 30, w[2] + rnd(21) - 10)) closePop(); } }, h('b', {}, w[0]), h('small', {}, w[3]), h('small', {}, `${n[i]} 人`)))), btn('看大地圖，點哪裡到哪裡', mapUI, 'b')), { toggle: 1 });
+}
 function mapUI() {
   const w = MAP.W / 2, hh = MAP.H / 2, k = Math.min((Math.min(VW(), 900) - 64) / w, (VH() - (LAND() ? 104 : 150)) / hh), c = h('canvas', { width: w, height: hh, css: `width:${Math.floor(w * k)}px;height:${Math.floor(hh * k)}px;margin:auto` }), g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(MC, 0, 0, w, hh); for (const o of PR.P) g.drawImage(o.c, o.x / 2, o.y / 2, o.c.width / 2, o.c.height / 2); for (const p of P.values()) { g.fillStyle = OL; g.fillRect(p.x / 2 - 4, p.y / 2 - 6, 8, 8); g.fillStyle = p.id === ME.id ? '#ffcf4d' : p.host ? '#ff5a8a' : '#fff'; g.fillRect(p.x / 2 - 3, p.y / 2 - 5, 6, 6); } { const p = P.get(ME.id); if (p) { g.strokeStyle = '#ffcf4d'; g.lineWidth = 4; g.strokeRect(p.x / 2 - 11, p.y / 2 - 13, 22, 22); } }
   g.imageSmoothingEnabled = false; const z = k < .42 ? 4 : 3; for (const [n, x, y] of [['河岸煙火區', 880, 290], ['麻將館', 295, 640], ['UNO', 280, 1010], ['撲克館', 1465, 640], ['德州・21點', 1452, 1020], ['跨年廣場', 880, 690], ['小超商', 880, 1040], ['狼人村', 295, 1440], ['大富翁', 880, 1440], ['派對桌遊', 1465, 1440]]) { const t = ptext(n, '#fff', OL); g.drawImage(t, x / 2 - t.width * z / 2, y / 2 - 9 * z, t.width * z, 18 * z); }
-  c.addEventListener('click', e => { if (ME.tb >= 0) return toast('先離開牌桌才能移動'); const r = lrect(c), [px, py] = pt(e); let x = (px - r.x) / r.w * MAP.W, y = (py - r.y) / r.h * MAP.H; y = Math.max(210, y); for (let q = 0; q < 400; q++) { const a = q * .7, d = q * .5, X = clampN(x + Math.cos(a) * d, 20, MAP.W - 20), Y = clampN(y + Math.sin(a) * d, 200, MAP.H - 16); if (!MAP.blocked(X, Y)) { ME.x = X; ME.y = Y; ME.d = 0; sentStop = false; sendAt = 0; closePop(); SFX.pop(); return; } } }); pop('mapp', 'c wide', '地圖', [h('p', { cls: 'sm' }, '點哪裡就到哪裡'), h('div', { id: 'map' }, c)], { toggle: 1 });
+  c.addEventListener('click', e => { const r = lrect(c), [px, py] = pt(e); if (warp((px - r.x) / r.w * MAP.W, (py - r.y) / r.h * MAP.H)) closePop(); }); pop('mapp', 'c wide', '地圖', [h('p', { cls: 'sm' }, '點哪裡就到哪裡'), h('div', { id: 'map' }, c)], { toggle: 1 });
 }
 async function awake() { try { if (ME.on && navigator.wakeLock && document.visibilityState === 'visible') await navigator.wakeLock.request('screen'); } catch (e) { } }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; AU.c && AU.on(); awake(); if (!NET.solo && NET.want && ME.on && !NET.ws) { NET.tries = 0; NET.open(); } });
-$('#bC').onclick = chat; $('#bE').onclick = emo; $('#bM').onclick = menu; $('#bP').onclick = mapUI; $('#mic').onclick = () => VO.toggle();
+$('#bC').onclick = chat; $('#bE').onclick = emo; $('#bM').onclick = menu; $('#bP').onclick = mapUI; $('#bW').onclick = warpUI; $('#bH').onclick = hostUI; $('#mic').onclick = () => VO.toggle(); $('#ear').onclick = () => VO.ear();
 
 // ---------- 進場 ----------
 const ACC = {
@@ -1707,7 +1789,7 @@ const ACC = {
   set(t) { this.tok = t; LS.s('auth', t); },
   got(j) { ME.name = j.name; ME.chips = j.chips; LS.s('name', j.name); if (j.look) ME.look = j.look.slice(); this.show(true); },
   show(on) { $('#lf').hidden = on; $('#hi').hidden = !on; $('#lw').hidden = $('#gr').hidden = !on; $('#join .card').classList.toggle('li', !on); if (on) { $('#hn').textContent = `${ME.name}　籌碼 ${ME.chips}`; lookUI($('#lk'), $('#ops'), ME.look); } else this.tab(this.reg); },
-  tab(r) { this.reg = r; $('#t1').className = r ? '' : 'on'; $('#t2').className = r ? 'on' : ''; $('#ls').textContent = r ? '註冊' : '登入'; $('#up').autocomplete = r ? 'new-password' : 'current-password'; $('#pw').hidden = !(r && typeof NEEDPW !== 'undefined' && NEEDPW); $('#lh').textContent = r ? '名字就是帳號，大家在場上會看到。密碼不要跟其他網站用一樣的。' : '忘記密碼的話，請主持人幫你重設。'; joinErr(''); },
+  tab(r) { this.reg = r; $('#t1').className = r ? '' : 'on'; $('#t2').className = r ? 'on' : ''; $('#ls').textContent = r ? '註冊' : '登入'; $('#up').autocomplete = r ? 'new-password' : 'current-password'; $('#pw').hidden = !(r && typeof NEEDPW !== 'undefined' && NEEDPW); $('#lh').textContent = r ? '名字就是帳號，大家在場上會看到。密碼不要跟其他網站用一樣的。' : '忘記密碼的話，請管理員幫你重設。'; joinErr(''); },
   async boot() { if (!this.tok) return this.show(false); joinErr('登入中…'); try { const j = await this.call('me', { token: this.tok }); joinErr(''); this.got(j); } catch (e) { if (e.st === 401) this.set(''); this.show(false); joinErr(e.st === 401 ? '登入過期了，請再登入一次' : e.message); } },
   async submit() { const b = $('#ls'); if (b.disabled) return; const d = { name: $('#un').value, pw: $('#up').value, code: $('#pw').value, look: ME.look }; b.disabled = true; joinErr(this.reg ? '建立帳號中…' : '登入中…'); try { const j = await this.call(this.reg ? 'register' : 'login', d); this.set(j.token); $('#up').value = ''; joinErr(''); this.got(j); } catch (e) { joinErr(e.message); if (e.k === 'code') $('#pw').focus(); } b.disabled = false; },
   async out() { const t = this.tok; this.set(''); NET.want = false; if (NET.ws) { const w = NET.ws; NET.ws = null; w.close(); } VO.reset(); if (VO.on) VO.toggle(); if (t) this.call('logout', { token: t }).catch(() => { }); location.reload(); },

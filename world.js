@@ -820,13 +820,30 @@ const MAP = (() => {
     { k: 'item', v: 4, x: 1024, y: 990, n: '拿關東煮' }, { k: 'item', v: 5, x: 800, y: 930, n: '拿汽水' }, { k: 'item', v: 7, x: 904, y: 986, n: '拿飯糰' },
     { k: 'fw', v: 0, x: 700, y: 206, n: '放煙火' }, { k: 'fw', v: 1, x: 820, y: 206, n: '放煙火' }, { k: 'fw', v: 2, x: 940, y: 206, n: '放煙火' }, { k: 'fw', v: 3, x: 1060, y: 206, n: '放煙火' }
   ];
+  // 可以吃喝的東西：編號 → [按鈕動詞, 名字, 吃完說的話]
+  const food = { 1: ['喝', '熱可可', '好暖～'], 3: ['吃', '棉花糖', '甜！'], 4: ['吃', '關東煮', '好好吃！'], 5: ['喝', '汽水', '嗝～'], 7: ['吃', '飯糰', '飽了'] };
   const zones = [['河岸煙火區', 0, 192, W, 220], ['麻將館', 0, 412, 590, 400], ['UNO 派對區', 0, 812, 590, 388], ['撲克館', 1170, 412, 590, 400], ['德州撲克與 21 點', 1170, 812, 590, 388], ['跨年廣場', 590, 412, 580, 456], ['小超商', 590, 868, 580, 332], ['狼人村', 0, 1200, 590, 440], ['大富翁館', 590, 1200, 580, 440], ['派對桌遊區', 1170, 1200, 590, 440]];
+  // 傳送點：名字、位置、旁邊的小字
+  const warps = [['跨年廣場', 880, 690, '大螢幕倒數'], ['河岸煙火區', 880, 300, '煙火、悄悄話地毯'], ['麻將館', 304, 644, '台灣麻將'], ['UNO 派對區', 280, 1024, 'UNO、抽鬼牌'], ['撲克館', 1456, 644, '大老二、撿紅點、排七'], ['德州與 21 點', 1452, 1024, '德州撲克、21 點'], ['狼人村', 285, 1452, '狼人殺'], ['大富翁館', 880, 1450, '大富翁'], ['派對桌遊區', 1450, 1404, '猜畫、臥底、吹牛、棋類'], ['小超商', 884, 1090, '關東煮、飯糰、汽水']];
   const spawn = () => [760 + Math.random() * 240, 620 + Math.random() * 170];
   const blocked = (x, y) => { for (const s of solids) if (x + 6 > s[0] && x - 6 < s[0] + s[2] && y + 1 > s[1] && y - 5 < s[1] + s[3]) return true; return false; };
   const roomOf = (x, y) => { for (let i = 0; i < rooms.length; i++) { const r = rooms[i]; if (x > r[0] && x < r[0] + r[2] && y > r[1] && y < r[1] + r[3]) return i + 1; } return 0; };
   const zoneOf = (x, y) => { for (const z of zones) if (x >= z[1] && x < z[1] + z[3] && y >= z[2] && y < z[2] + z[4]) return z[0]; return ''; };
-  return { W, H, SEATS, BODY, tables, solids, rooms, items, zones, spawn, blocked, roomOf, zoneOf };
+  return { W, H, SEATS, BODY, tables, solids, rooms, items, food, zones, warps, spawn, blocked, roomOf, zoneOf };
 })();
+
+// =====================================================================
+// 活動：管理員按一下，全場一起發生。要加新活動，在這裡加一行，
+// 再到 app.js 的 EVFX 寫畫面效果（沒寫也可以，會只跳出標題）
+//   k 代號、n 按鈕名稱、m 全場看到的標題、chips 每人發多少籌碼
+//   yt 要播的 YouTube 影片代號、hold 會持續到管理員按「停止活動」（晚進場的人也會看到）
+// =====================================================================
+const EVENTS = [
+  { k: 'taco', n: '塔可雨', m: '塔可雨來了！', yt: 'npjF032TDDQ', hold: 1 },
+  { k: 'xf', n: '興附起來', m: '興附起來！全員換上運動服', yt: '7mNrGqrCkKU', hold: 1 },
+  { k: 'show', n: '煙火秀', m: '煙火秀開始，快抬頭看！' },
+  { k: 'red', n: '全場發紅包', m: '紅包來了，每人 888 籌碼！', chips: 888 }
+];
 // =====================================================================
 // 世界：玩家、走動、聊天、牌桌、語音配對、倒數
 // 正式版在 Node 伺服器裡跑；試玩版直接在瀏覽器裡跑同一份程式
@@ -919,17 +936,17 @@ class World {
     if (!p && this.ps.size >= this.max) return bye('full');
     if (p) { if (p.c) { const o = p.c; p.c = null; o.p = null; try { o.send(JSON.stringify({ t: 'no', m: 'dup' })); o.close && o.close(); } catch (e) { } } p.n = n; p.l = this.look(d.l); }
     else { const [x, y] = MAP.spawn(); while (this.ps.has(this.nid)) this.nid = this.nid % 60000 + 1; p = { id: this.nid, n, l: this.look(d.l), x, y, d: 0, mv: 0, it: 0, tb: -1, st: -1, mic: 0, chips: acc ? acc.chips : START_CHIPS, tok, seq: 1 }; this.nid = this.nid % 60000 + 1; this.ps.set(p.id, p); if (tok) this.byTok.set(tok, p); }
-    if (acc) { p.acc = acc; this.save(p); }
+    if (acc) { p.acc = acc; if (this.admin(acc)) p.host = 1; this.save(p); }
     c.p = p; p.c = c; p.gone = 0; p.kn = new Map(); p.mic = 0; p.peers = null; p.seq++;
     const list = []; for (const q of this.ps.values()) if (q.c) list.push(this.row(q));
-    this.raw(p, JSON.stringify({ t: 'hi', id: p.id, now: this.now(), at: this.target(), y: this.year(), ps: list, tb: this.tables.map(t => this.tbRow(t)), chips: p.chips, gc: this.gchat, ice: this.o.ice || null, rtc: !this.o.solo, host: p.host ? 1 : 0 }));
+    this.raw(p, JSON.stringify({ t: 'hi', id: p.id, now: this.now(), at: this.target(), y: this.year(), ps: list, tb: this.tables.map(t => this.tbRow(t)), chips: p.chips, gc: this.gchat, ice: this.o.ice || null, rtc: !this.o.solo, host: p.host ? 1 : 0, ev: this.ev || null }));
     this.all({ t: 'pj', p: this.row(p) }, q => q !== p);
     if (p.tb >= 0) { const t = this.tables[p.tb], q = t.seats[p.st]; if (q) { q.away = false; q.afk = 0; q.name = p.n; } t.push(); this.tbDirty.add(t.i); }
     this.flush();
   }
   drop(c) { const p = c.p; if (!p || p.c !== c) return; p.c = null; c.p = null; p.gone = this.now(); p.mic = 0; this.unwatch(p); if (p.tb >= 0) { const t = this.tables[p.tb], q = t.seats[p.st]; if (q) q.away = true; t.push(); this.tbDirty.add(t.i); } this.all({ t: 'pl', id: p.id }); this.flush(); }
   purge(p) { if (p.tb >= 0) this.stand(p); this.ps.delete(p.id); if (p.tok && !p.ban) this.byTok.delete(p.tok); }
-  move(c, b) { const p = c.p; if (!p || p.tb >= 0) return; const a = b instanceof Uint8Array ? b : new Uint8Array(b); if (a.length < 5) return; p.x = Math.min(MAP.W - 10, Math.max(10, a[0] | a[1] << 8)); p.y = Math.min(MAP.H - 10, Math.max(190, a[2] | a[3] << 8)); p.d = a[4] & 3; p.mv = a[4] >> 2 & 1; p.seq++; }
+  move(c, b) { const p = c.p; if (!p || p.tb >= 0) return; const a = b instanceof Uint8Array ? b : new Uint8Array(b); if (a.length < 5) return; const ox = p.x, oy = p.y; p.x = Math.min(MAP.W - 10, Math.max(10, a[0] | a[1] << 8)); p.y = Math.min(MAP.H - 10, Math.max(190, a[2] | a[3] << 8)); p.d = a[4] & 3; p.mv = a[4] >> 2 & 1; p.seq++; if (Math.hypot(p.x - ox, p.y - oy) > 150) { const n = this.now(); if (n - (p.wpAt || 0) > 400) { p.wpAt = n; this.all({ t: 'pu', id: p.id, x: p.x, y: p.y, d: p.d }, q => q !== p); } } }
   upd(p, o) { this.all({ t: 'pu', id: p.id, ...o }); }
   // ---------- 玩家動作 ----------
   on_say(p, d) {
@@ -942,7 +959,8 @@ class World {
   }
   on_em(p, d) { const n = this.now(); if (n - (p.emAt || 0) < 500) return; p.emAt = n; this.all({ t: 'em', id: p.id, e: d.e | 0 }, q => q.tb === p.tb && p.tb >= 0 || Math.abs(q.x - p.x) < 430 && Math.abs(q.y - p.y) < 430); }
   on_look(p, d) { p.l = this.look(d.l); const n = p.acc ? '' : this.clean(d.n, 8); if (n) p.n = n; this.save(p); this.upd(p, { l: p.l, n: p.n }); if (p.tb >= 0) { const q = this.tables[p.tb].seats[p.st]; if (q) q.name = p.n; this.tables[p.tb].push(); } }
-  on_item(p, d) { const v = d.v | 0; if (v < 0 || v > 7) return; p.it = p.it === v ? 0 : v; this.upd(p, { it: p.it }); }
+  on_item(p, d) { const v = d.v | 0; if (v < 0 || v > 7) return; p.it = p.it === v ? 0 : v; p.bite = 4; this.upd(p, { it: p.it, bite: 4 }); }
+  on_sip(p) { const n = this.now(), v = p.it; if (!MAP.food[v] || p.tb >= 0 || n - (p.sipAt || 0) < 800) return; p.sipAt = n; p.bite = (p.bite || 4) - 1; if (!p.bite) p.it = 0; this.all({ t: 'sip', id: p.id, v, l: p.bite }); }
   on_fw(p, d) { const n = this.now(), it = MAP.items.find(i => i.k === 'fw' && i.v === (d.v | 0)); if (!it || n - (p.fwAt || 0) < 1200) return; p.fwAt = n; this.all({ t: 'fw', x: it.x, s: rnd(1e6), n: p.n }, q => q.y < 760); }
   on_mic(p, d) { p.mic = d.on && !p.gag ? 1 : 0; p.lis = d.lis ? 1 : 0; this.upd(p, { mic: p.mic }); this.voice(); }
   on_rtc(p, d) { const q = this.ps.get(d.to | 0); if (q && q.c) this.send(q.id, { t: 'rtc', f: p.id, d: d.d }); }
@@ -971,12 +989,17 @@ class World {
   on_ink(p, d) { const t = this.tables[p.tb]; if (t && t.phase === 'play' && t.R.draw) t.R.draw(t, p.st, d.d); }
   on_inkq(p) { const t = this.tables[p.tb >= 0 ? p.tb : p.wt]; if (t && t.g && t.g.ink) this.send(p.id, { t: 'ink', all: t.g.ink }); }
   on_back(p) { const t = this.tables[p.tb]; if (t && t.seats[p.st]) { t.seats[p.st].afk = 0; t.push(); } }
-  // ---------- 主持人 ----------
-  on_host(p, d) { if (this.o.hostKey && this.clean(d.k, 60) === this.o.hostKey) { p.host = 1; this.send(p.id, { t: 'host' }); this.upd(p, { host: 1 }); } else { const n = this.now(); if (n - (p.hkAt || 0) > 1000) this.send(p.id, { t: 'sys', m: '主持人密碼不對' }); p.hkAt = n; } }
+  // ---------- 管理員 ----------
+  on_host(p, d) { if (this.o.hostKey && this.clean(d.k, 60) === this.o.hostKey) { p.host = 1; this.send(p.id, { t: 'host' }); this.upd(p, { host: 1 }); } else { const n = this.now(); if (n - (p.hkAt || 0) > 1000) this.send(p.id, { t: 'sys', m: '管理員密碼不對' }); p.hkAt = n; } }
+  admin(a) { return !!a && (this.o.admins || []).includes(a.key); }
+  on_ev(p, d) {
+    const e = EVENTS.find(x => x.k === d.k), n = this.now(); if (!p.host) return; if (d.k === 'stop') { this.ev = null; return this.all({ t: 'ev', k: 'stop' }); } if (!e) return; if (n - (this.evAt || 0) < 5000) return this.send(p.id, { t: 'sys', m: '活動剛放過，等幾秒再按' }); this.evAt = n; if (e.hold) this.ev = { k: e.k, at: n };
+    this.all({ t: 'ev', k: e.k, m: e.m, n: p.n, at: n }); if (e.chips) for (const q of this.ps.values()) if (q.c) this.addChips(q.id, e.chips);
+  }
   on_ann(p, d) { const m = this.clean(d.m, 60); if (p.host && m) this.all({ t: 'ann', m, n: p.n }); }
   on_test(p) { if (p.host) this.all({ t: 'cd', at: this.now() + 11000 }); }
   on_gag(p, d) { const q = this.ps.get(d.id | 0); if (p.host && q && !q.host) { q.gag = q.gag ? 0 : 1; if (q.gag) { q.mic = 0; this.upd(q, { mic: 0 }); this.voice(); } this.send(q.id, { t: 'gag', on: q.gag }); this.send(p.id, { t: 'sys', m: q.gag ? `已禁言 ${q.n}` : `已解除 ${q.n} 的禁言` }); } }
-  on_rpw(p, d) { if (!p.host || !this.o.auth) return; const n = this.clean(d.n, 12); this.o.auth.reset(n).then(r => { if (!r) return this.send(p.id, { t: 'sys', m: `沒有「${n}」這個帳號` }); this.send(p.id, { t: 'rpw', n: r.name, pw: r.pw }); }).catch(() => this.send(p.id, { t: 'sys', m: '重設失敗，等一下再試' })); }
+  on_rpw(p, d) { if (!p.host || !this.o.auth) return; const n = this.clean(d.n, 12), k = n.normalize('NFKC').toLowerCase(); if ((this.o.admins || []).includes(k) && !(p.acc && p.acc.key === k)) return this.send(p.id, { t: 'sys', m: '管理員的密碼只能自己改' }); this.o.auth.reset(n).then(r => { if (!r) return this.send(p.id, { t: 'sys', m: `沒有「${n}」這個帳號` }); this.send(p.id, { t: 'rpw', n: r.name, pw: r.pw }); }).catch(() => this.send(p.id, { t: 'sys', m: '重設失敗，等一下再試' })); }
   on_kick(p, d) { const q = this.ps.get(d.id | 0); if (p.host && q && !q.host) { q.ban = 1; if (q.acc) { q.acc.ban = this.now() + 432e5; this.o.auth.touch(q.acc); } const c = q.c; this.send(q.id, { t: 'no', m: 'ban' }); if (c) { this.drop(c); c.close && c.close(); } this.purge(q); this.send(p.id, { t: 'sys', m: `已請 ${q.n} 離開` }); } }
   // ---------- 房間：開打之後，牌桌就是一個房間，語音和附近聊天都只在房間裡 ----------
   sealed(p) { return p.tb >= 0 && this.tables[p.tb].phase !== 'lobby' ? p.tb : -1; }

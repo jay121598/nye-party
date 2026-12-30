@@ -59,7 +59,7 @@ class Accounts {
   me(d) { const a = this.who(d.token); if (!a) throw new Bad('請重新登入', 401); return this.pub(a); }
   logout(d) { const a = this.who(d.token); if (a) { const h = sha(d.token); this.sess.delete(h); a.sess = a.sess.filter(x => x[0] !== h); this.touch(a); } return {}; }
   async password(d) { const a = this.who(d.token); if (!a) throw new Bad('請重新登入', 401); if (this.hot('p' + a.id, 10)) throw new Bad('錯太多次了，5 分鐘後再試', 429); const n = this.pass(d.next); if (!await checkPw(String(d.pw || ''), a.pw)) { this.miss('p' + a.id); throw new Bad('目前的密碼不對', 403); } a.pw = await hashPw(n); this.kill(a, sha(d.token)); await this.flush(); return {}; }
-  // 主持人幫忘記密碼的人重設：給一組臨時密碼，舊的登入全部失效
+  // 管理員幫忘記密碼的人重設：給一組臨時密碼，舊的登入全部失效
   async reset(name) { const a = this.byName.get(String(name || '').normalize('NFKC').trim().toLowerCase()); if (!a) return null; const t = Array.from({ length: 8 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[crypto.randomInt(31)]).join(''); a.pw = await hashPw(t); this.kill(a); this.fail.delete('n' + a.key); await this.flush(); return { name: a.name, pw: t }; }
 }
 class Bad extends Error { constructor(m, s = 400, k) { super(m); this.status = s; this.k = k; } }

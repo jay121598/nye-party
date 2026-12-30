@@ -1,7 +1,8 @@
 // 跨年不打烊：遊戲伺服器
 // 環境變數（都可以不填）：
 //   PARTY_CODE  派對密碼，填了之後要有密碼才能註冊帳號
-//   HOST_KEY    主持人密碼，沒填就沒有人能開主持人模式
+//   ADMINS      管理員帳號的名字，用逗號隔開，預設 Jayvan。登入就自動有權限
+//   HOST_KEY    備用的管理員密碼，給其他人臨時當管理員用
 //   MAX_PLAYERS 人數上限，預設 160
 //   DATA_DIR    帳號存檔的資料夾（Railway 掛了 Volume 就不用填）
 //   SUPABASE_URL、SUPABASE_SECRET_KEY  改把帳號存在 Supabase（先跑 supabase.sql）
@@ -13,7 +14,7 @@ const { Accounts, Bad } = require('./accounts.js');
 const env = process.env, PORT = env.PORT || 3000;
 
 const code = (env.PARTY_CODE || '').trim(), acc = new Accounts({ code });
-const world = new World({ auth: acc, hostKey: (env.HOST_KEY || '').trim(), max: +env.MAX_PLAYERS || 160 });
+const world = new World({ auth: acc, hostKey: (env.HOST_KEY || '').trim(), admins: (env.ADMINS || 'Jayvan').split(/[,，]/).map(s => s.normalize('NFKC').trim().toLowerCase()).filter(Boolean), max: +env.MAX_PLAYERS || 160 });
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('/*NEEDPW*/', code ? 'const NEEDPW=true;' : '');
 const raw = Buffer.from(html), gz = zlib.gzipSync(raw, { level: 9 }), br = zlib.brotliCompressSync(raw), tag = '"' + require('crypto').createHash('sha1').update(raw).digest('hex').slice(0, 16) + '"';
 
