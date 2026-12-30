@@ -14,8 +14,9 @@ const { Accounts, Bad } = require('./accounts.js');
 const env = process.env, PORT = env.PORT || 3000;
 
 const code = (env.PARTY_CODE || '').trim(), acc = new Accounts({ code });
-const world = new World({ auth: acc, hostKey: (env.HOST_KEY || '').trim(), admins: (env.ADMINS || 'Jayvan').split(/[,，]/).map(s => s.normalize('NFKC').trim().toLowerCase()).filter(Boolean), max: +env.MAX_PLAYERS || 160 });
-const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('/*NEEDPW*/', code ? 'const NEEDPW=true;' : '');
+const page = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8'), ver = require('crypto').createHash('sha1').update(page).digest('hex').slice(0, 10);
+const world = new World({ ver, auth: acc, hostKey: (env.HOST_KEY || '').trim(), admins: (env.ADMINS || 'Jayvan').split(/[,，]/).map(s => s.normalize('NFKC').trim().toLowerCase()).filter(Boolean), max: +env.MAX_PLAYERS || 160 });
+const html = page.replace('/*NEEDPW*/', `const VER="${ver}";` + (code ? 'const NEEDPW=true;' : ''));
 const raw = Buffer.from(html), gz = zlib.gzipSync(raw, { level: 9 }), br = zlib.brotliCompressSync(raw), tag = '"' + require('crypto').createHash('sha1').update(raw).digest('hex').slice(0, 16) + '"';
 
 // ---------- 帳號 API ----------

@@ -914,7 +914,7 @@ class World {
   raw(p, m) { if (p.c) { this.stat.out += m.length || m.byteLength; this.stat.msg++; p.c.send(m); } }
   send(id, m) { const p = this.ps.get(id); if (p) this.raw(p, typeof m === 'string' ? m : JSON.stringify(m)); }
   all(m, f) { const s = JSON.stringify(m); for (const p of this.ps.values()) if (p.c && (!f || f(p))) this.raw(p, s); }
-  row(p) { return [p.id, p.n, p.l, Math.round(p.x), Math.round(p.y), p.d, p.it, p.tb, p.st, p.mic ? 1 : 0, p.host ? 1 : 0]; }
+  row(p) { return [p.id, p.n, p.l, Math.round(p.x), Math.round(p.y), p.d, p.it, p.tb, p.st, p.mic ? 1 : 0, p.host ? 1 : 0, p.bc ? 1 : 0]; }
   tbRow(t) { return [t.i, t.phase === 'lobby' ? 0 : t.phase === 'play' ? 1 : 2, t.seats.map(q => q ? (q.id && !q.away ? q.id : [q.name, q.id ? this.ps.get(q.id) ? this.ps.get(q.id).l : null : q.look]) : 0)]; }
   addChips(id, d) { const p = this.ps.get(id); if (!p) return; p.chips += d; if (p.chips < 100) { p.chips = 1000; this.send(id, { t: 'sys', m: '籌碼見底了，財神爺補你到 1000。' }); } this.send(id, { t: 'chips', c: p.chips, d }); this.save(p); }
   connect(send) { return { send, p: null, last: this.now() }; }
@@ -937,9 +937,9 @@ class World {
     if (p) { if (p.c) { const o = p.c; p.c = null; o.p = null; try { o.send(JSON.stringify({ t: 'no', m: 'dup' })); o.close && o.close(); } catch (e) { } } p.n = n; p.l = this.look(d.l); }
     else { const [x, y] = MAP.spawn(); while (this.ps.has(this.nid)) this.nid = this.nid % 60000 + 1; p = { id: this.nid, n, l: this.look(d.l), x, y, d: 0, mv: 0, it: 0, tb: -1, st: -1, mic: 0, chips: acc ? acc.chips : START_CHIPS, tok, seq: 1 }; this.nid = this.nid % 60000 + 1; this.ps.set(p.id, p); if (tok) this.byTok.set(tok, p); }
     if (acc) { p.acc = acc; if (this.admin(acc)) p.host = 1; this.save(p); }
-    c.p = p; p.c = c; p.gone = 0; p.kn = new Map(); p.mic = 0; p.peers = null; p.seq++;
+    c.p = p; p.c = c; p.gone = 0; p.kn = new Map(); p.mic = 0; p.bc = 0; p.peers = null; p.seq++;
     const list = []; for (const q of this.ps.values()) if (q.c) list.push(this.row(q));
-    this.raw(p, JSON.stringify({ t: 'hi', id: p.id, now: this.now(), at: this.target(), y: this.year(), ps: list, tb: this.tables.map(t => this.tbRow(t)), chips: p.chips, gc: this.gchat, ice: this.o.ice || null, rtc: !this.o.solo, host: p.host ? 1 : 0, ev: this.ev || null }));
+    this.raw(p, JSON.stringify({ t: 'hi', id: p.id, now: this.now(), at: this.target(), y: this.year(), ps: list, tb: this.tables.map(t => this.tbRow(t)), chips: p.chips, gc: this.gchat, ice: this.o.ice || null, rtc: !this.o.solo, host: p.host ? 1 : 0, ev: this.ev || null, v: this.o.ver || '' }));
     this.all({ t: 'pj', p: this.row(p) }, q => q !== p);
     if (p.tb >= 0) { const t = this.tables[p.tb], q = t.seats[p.st]; if (q) { q.away = false; q.afk = 0; q.name = p.n; } t.push(); this.tbDirty.add(t.i); }
     this.flush();
@@ -962,7 +962,7 @@ class World {
   on_item(p, d) { const v = d.v | 0; if (v < 0 || v > 7) return; p.it = p.it === v ? 0 : v; p.bite = 4; this.upd(p, { it: p.it, bite: 4 }); }
   on_sip(p) { const n = this.now(), v = p.it; if (!MAP.food[v] || p.tb >= 0 || n - (p.sipAt || 0) < 800) return; p.sipAt = n; p.bite = (p.bite || 4) - 1; if (!p.bite) p.it = 0; this.all({ t: 'sip', id: p.id, v, l: p.bite }); }
   on_fw(p, d) { const n = this.now(), it = MAP.items.find(i => i.k === 'fw' && i.v === (d.v | 0)); if (!it || n - (p.fwAt || 0) < 1200) return; p.fwAt = n; this.all({ t: 'fw', x: it.x, s: rnd(1e6), n: p.n }, q => q.y < 760); }
-  on_mic(p, d) { p.mic = d.on && !p.gag ? 1 : 0; p.lis = d.lis ? 1 : 0; this.upd(p, { mic: p.mic }); this.voice(); }
+  on_mic(p, d) { p.mic = d.on && !p.gag ? 1 : 0; p.lis = d.lis ? 1 : 0; if (!p.mic) p.bc = 0; this.upd(p, { mic: p.mic, bc: p.bc || 0 }); this.voice(); }
   on_rtc(p, d) { const q = this.ps.get(d.to | 0); if (q && q.c) this.send(q.id, { t: 'rtc', f: p.id, d: d.d }); }
   on_lb(p) { const l = [...this.ps.values()].filter(q => q.c).sort((a, b) => b.chips - a.chips).slice(0, 20).map(q => [q.n, q.chips, q.id]); this.send(p.id, { t: 'lb', l, n: [...this.ps.values()].filter(q => q.c).length }); }
   on_pg(p) { this.send(p.id, { t: 'pg', now: this.now() }); }
@@ -997,8 +997,10 @@ class World {
     this.all({ t: 'ev', k: e.k, m: e.m, n: p.n, at: n }); if (e.chips) for (const q of this.ps.values()) if (q.c) this.addChips(q.id, e.chips);
   }
   on_ann(p, d) { const m = this.clean(d.m, 60); if (p.host && m) this.all({ t: 'ann', m, n: p.n }); }
+  // 全服語音廣播：管理員開著麥克風時，全場都聽得到他，牌桌上也是
+  on_bc(p, d) { if (!p.host) return; const v = d.on && p.mic ? 1 : 0; if (v && [...this.ps.values()].some(q => q !== p && q.bc)) return this.send(p.id, { t: 'sys', m: '已經有人在廣播了' }); if (v === (p.bc || 0)) return; p.bc = v; this.upd(p, { bc: v }); this.voice(); }
   on_test(p) { if (p.host) this.all({ t: 'cd', at: this.now() + 11000 }); }
-  on_gag(p, d) { const q = this.ps.get(d.id | 0); if (p.host && q && !q.host) { q.gag = q.gag ? 0 : 1; if (q.gag) { q.mic = 0; this.upd(q, { mic: 0 }); this.voice(); } this.send(q.id, { t: 'gag', on: q.gag }); this.send(p.id, { t: 'sys', m: q.gag ? `已禁言 ${q.n}` : `已解除 ${q.n} 的禁言` }); } }
+  on_gag(p, d) { const q = this.ps.get(d.id | 0); if (p.host && q && !q.host) { q.gag = q.gag ? 0 : 1; if (q.gag) { q.mic = 0; q.bc = 0; this.upd(q, { mic: 0, bc: 0 }); this.voice(); } this.send(q.id, { t: 'gag', on: q.gag }); this.send(p.id, { t: 'sys', m: q.gag ? `已禁言 ${q.n}` : `已解除 ${q.n} 的禁言` }); } }
   on_rpw(p, d) { if (!p.host || !this.o.auth) return; const n = this.clean(d.n, 12), k = n.normalize('NFKC').toLowerCase(); if ((this.o.admins || []).includes(k) && !(p.acc && p.acc.key === k)) return this.send(p.id, { t: 'sys', m: '管理員的密碼只能自己改' }); this.o.auth.reset(n).then(r => { if (!r) return this.send(p.id, { t: 'sys', m: `沒有「${n}」這個帳號` }); this.send(p.id, { t: 'rpw', n: r.name, pw: r.pw }); }).catch(() => this.send(p.id, { t: 'sys', m: '重設失敗，等一下再試' })); }
   on_kick(p, d) { const q = this.ps.get(d.id | 0); if (p.host && q && !q.host) { q.ban = 1; if (q.acc) { q.acc.ban = this.now() + 432e5; this.o.auth.touch(q.acc); } const c = q.c; this.send(q.id, { t: 'no', m: 'ban' }); if (c) { this.drop(c); c.close && c.close(); } this.purge(q); this.send(p.id, { t: 'sys', m: `已請 ${q.n} 離開` }); } }
   // ---------- 房間：開打之後，牌桌就是一個房間，語音和附近聊天都只在房間裡 ----------
@@ -1010,16 +1012,17 @@ class World {
     if (A >= 0) return 0; if (a.tb >= 0 && a.tb === b.tb) return 2; return MAP.roomOf(a.x, a.y) === MAP.roomOf(b.x, b.y) ? 1 : 0;
   }
   // ---------- 語音配對：同桌一定連，再來是附近的人，每人最多 10 條附近的線 ----------
+  hears(a, b) { return b.bc && b.mic ? 2 : this.ears(a, b); }
   voice() {
     if (this.o.solo) return; const L = [...this.ps.values()].filter(p => p.c), CAP = 10, cand = [], old = this.pairs, now = new Map(), deg = new Map();
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
-      const a = L[i], b = L[j]; if (!a.mic && !b.mic) continue; const key = a.id < b.id ? a.id + ',' + b.id : b.id + ',' + a.id;
+      const a = L[i], b = L[j]; if (!a.mic && !b.mic) continue; const key = a.id < b.id ? a.id + ',' + b.id : b.id + ',' + a.id; if (a.bc || b.bc) { cand.push([-3, key, a, b]); continue; }
       if (a.tb >= 0 && a.tb === b.tb) { cand.push([-2, key, a, b]); continue; } const x = this.ears(a, b), y = this.ears(b, a); if (!((x && b.mic) || (y && a.mic))) continue; if (x === 2 || y === 2) { cand.push([-1, key, a, b]); continue; }
       const dd = Math.hypot(a.x - b.x, a.y - b.y), lim = old.has(key) ? 215 : 175; if (dd < lim) cand.push([old.has(key) ? dd * .7 : dd, key, a, b]);
     }
     cand.sort((x, y) => x[0] - y[0]);
     for (const [d, key, a, b] of cand) { const da = deg.get(a) || 0, db = deg.get(b) || 0; if (d > -2 && (da >= CAP || db >= CAP)) continue; deg.set(a, da + 1); deg.set(b, db + 1); now.set(key, [a, b]); }
-    const by = new Map(L.map(p => [p.id, []])); for (const [a, b] of now.values()) { const lo = a.id < b.id ? a : b, hi = lo === a ? b : a; by.get(lo.id).push([hi.id, 1, this.ears(lo, hi)]); by.get(hi.id).push([lo.id, 0, this.ears(hi, lo)]); }
+    const by = new Map(L.map(p => [p.id, []])); for (const [a, b] of now.values()) { const lo = a.id < b.id ? a : b, hi = lo === a ? b : a; by.get(lo.id).push([hi.id, 1, this.hears(lo, hi)]); by.get(hi.id).push([lo.id, 0, this.hears(hi, lo)]); }
     this.pairs = now; for (const p of L) { const s = JSON.stringify(by.get(p.id)); if (s !== (p.peers || '[]')) { p.peers = s; this.raw(p, '{"t":"vp","l":' + s + '}'); } }
   }
   // ---------- 每 1/8 秒 ----------
