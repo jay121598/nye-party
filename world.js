@@ -960,7 +960,7 @@ class World {
     const m = this.clean(d.m, 80), n = this.now(); if (!m || p.gag) return; if (n - (p.sayAt || 0) < (p.tb >= 0 ? 250 : 600)) return; p.sayAt = n;
     // 狼人殺、誰是臥底：語音局不能打字，文字局要輪到自己才能打
     { const t = p.tb >= 0 ? this.tables[p.tb] : null; if (t && t.R.modes && t.phase === 'play' && t.g && t.ins.includes(p.st)) { const no = d.g ? '這局結束前不能用全場發言' : !t.text ? '這是語音局，請用說的' : t.R.may(t, p.st) ? '' : '還沒輪到你，等一下再打字'; if (no) return this.send(p.id, { t: 'sys', m: no }); } }
-    if (d.g) { if (n - (p.gAt || 0) < 3000 && !p.host) return this.send(p.id, { t: 'sys', m: '全場發言要間隔 3 秒' }); p.gAt = n; const e = { t: 'say', id: p.id, n: p.n, m, g: 1 }; this.gchat.push([p.n, m]); if (this.gchat.length > 20) this.gchat.shift(); this.all(e); }
+    if (d.g) { if (n - (p.gAt || 0) < 3000 && !p.host) return this.send(p.id, { t: 'sys', m: '全場發言要間隔 3 秒' }); p.gAt = n; const e = { t: 'say', id: p.id, n: p.n, m, g: 1 }; this.gchat.push([p.n, m]); if (this.gchat.length > 20) this.gchat.shift(); this.all(e); if (this.o.relay) this.o.relay('c', p.n, m); }
     else {
       const t = p.tb >= 0 ? this.tables[p.tb] : null, play = t && t.phase === 'play' && t.g && t.ins.includes(p.st); if (play && t.R.said && t.R.said(t, p.st, m)) return;
       this.all({ t: 'say', id: p.id, n: p.n, m }, q => q === p || (e => e === 2 || (e === 1 && Math.abs(q.x - p.x) < 260 && Math.abs(q.y - p.y) < 220))(this.ears(q, p)));
@@ -1012,7 +1012,9 @@ class World {
     const e = EVENTS.find(x => x.k === d.k), n = this.now(); if (!p.host) return; if (d.k === 'stop') { this.ev = null; return this.all({ t: 'ev', k: 'stop' }); } if (!e) return; if (n - (this.evAt || 0) < 5000) return this.send(p.id, { t: 'sys', m: '活動剛放過，等幾秒再按' }); this.evAt = n; if (e.hold) this.ev = { k: e.k, at: n };
     this.all({ t: 'ev', k: e.k, m: e.m, n: p.n, at: n }); if (e.chips) for (const q of this.ps.values()) if (q.c) this.addChips(q.id, e.chips);
   }
-  on_ann(p, d) { const m = this.clean(d.m, 60); if (p.host && m) this.all({ t: 'ann', m, n: p.n }); }
+  on_ann(p, d) { const m = this.clean(d.m, 60); if (p.host && m) { this.all({ t: 'ann', m, n: p.n }); if (this.o.relay) this.o.relay('a', p.n, m); } }
+  // 麥塊伺服器傳來的聊天，顯示在全場聊天
+  mcSay(n, m) { n = '麥塊・' + this.clean(n, 16); m = this.clean(m, 80); if (!m) return; this.gchat.push([n, m]); if (this.gchat.length > 20) this.gchat.shift(); this.all({ t: 'say', id: 0, n, m, g: 1 }); }
   // 全服語音廣播：管理員開著麥克風時，全場都聽得到他，牌桌上也是
   on_bc(p, d) { if (!p.host) return; const v = d.on && p.mic ? 1 : 0; if (v && [...this.ps.values()].some(q => q !== p && q.bc)) return this.send(p.id, { t: 'sys', m: '已經有人在廣播了' }); if (v === (p.bc || 0)) return; p.bc = v; this.upd(p, { bc: v }); this.voice(); }
   on_test(p) { if (p.host) this.all({ t: 'cd', at: this.now() + 11000 }); }
